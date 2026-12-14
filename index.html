@@ -440,7 +440,6 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     <div class="flex items-center gap-2 text-xs">
       <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded font-semibold">📊 엑셀 다운로드</button>
       <button onclick="openTodo()" class="px-3 py-1.5 rounded font-bold" style="background:#f59e0b;color:#0f172a">📋 오늘 할 일 <span id="todoBadge" style="display:none;background:#e11d48;color:#fff;border-radius:9999px;padding:0 6px;margin-left:2px"></span></button>
-      <button onclick="openQcModal()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded font-semibold">🩺 품질 판정</button>
       <button onclick="openQmsModal()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded font-semibold">🗂️ 품질관리 대장</button>
       <button onclick="openKtssModal()" title="인체조직통합안전관리시스템의 가공후 입고일괄·분배일괄 양식으로 내려받기" class="bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded font-semibold">🏛️ 통합시스템 일괄등록 엑셀</button>
       <button onclick="openModal('settingsModal')" class="admin-only bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded font-semibold">⚙️ 실시간 공유 / 로고 · AI 설정</button>
@@ -956,43 +955,12 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     </div>
   </div>
 
-  <!-- 🩺 품질 판정 (검역대기 → 적합/부적합) -->
-  <div id="qcModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl p-5 text-xs">
-      <div class="flex justify-between items-center border-b pb-3 mb-3">
-        <div>
-          <h3 class="text-lg font-bold text-slate-800">🩺 품질 판정 (검역대기 → 적합 / 부적합)</h3>
-          <p class="text-slate-500 mt-0.5">새로 입고한 조직은 <b>검역대기</b>로 들어갑니다. 의료관리자가 입고검사기록서·분배명세서·품질보증서를 검토해 판정한 조직만 출하할 수 있습니다. (QSP-111 5.1, QSP-113 5.3, QSP-120 5.1)</p>
-        </div>
-        <button onclick="closeModal('qcModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 mb-2">
-        <b>보기</b>
-        <select id="qc_filter" onchange="qcUi.focus=null;renderQc()" class="border rounded px-2 py-1">
-          <option value="검역">검역대기</option>
-          <option value="none">판정 기록 없음 (이 기능 전에 등록한 재고)</option>
-          <option value="부적합">부적합</option>
-          <option value="적합">적합 (출하 전 재고)</option>
-        </select>
-      </div>
-      <div id="qc_list" class="border rounded-lg overflow-y-auto" style="max-height:340px"></div>
-      <div class="bg-slate-50 border rounded-lg p-3 mt-3 flex flex-wrap gap-2" style="align-items:flex-end">
-        <label class="block"><span class="text-slate-600 font-semibold">판정자 (의료관리자)</span><br><input id="qc_by" type="text" class="border rounded px-2 py-1" style="width:140px"></label>
-        <label class="block"><span class="text-slate-600 font-semibold">판정일</span><br><input id="qc_date" type="text" class="border rounded px-2 py-1 font-mono" style="width:110px"></label>
-        <label class="block flex-1"><span class="text-slate-600 font-semibold">비고 (부적합이면 사유 필수)</span><br><input id="qc_note" type="text" class="border rounded px-2 py-1 w-full"></label>
-        <button onclick="applyQc('적합')" class="px-4 py-2 bg-emerald-600 text-white rounded font-bold">✔ 적합</button>
-        <button onclick="applyQc('부적합')" class="px-4 py-2 bg-rose-600 text-white rounded font-bold">✖ 부적합</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 📋 오늘 할 일 -->
   <div id="todoModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
     <div class="bg-slate-50 rounded-xl shadow-2xl w-full max-w-6xl p-5 text-xs">
       <div class="flex justify-between items-center border-b pb-3 mb-3">
         <h3 class="text-lg font-bold text-slate-800">📋 오늘 할 일</h3>
         <div class="flex items-center gap-2">
-          <button onclick="closeModal('todoModal');openQcModal()" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">🩺 품질 판정</button>
           <button onclick="closeModal('todoModal');openQmsModal()" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">🗂️ 품질관리 대장</button>
           <button onclick="closeModal('todoModal');qmsTraceLot('')" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">🔎 제조번호 추적</button>
           <button onclick="closeModal('todoModal');openModal('stModal')" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">📦 재고 실사</button>
@@ -1923,7 +1891,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     // 보기별 열 구성
     const SHEET_COLS = {
       stock: [
-        ["qc", "판정", "ext"], ["inDate", "입고일", "in"], ["supplier", "매입처", "in"], ["spec", "규격", "in"], ["udi", "표준코드(UDI)", "in"], ["lot1", "제조번호", "in"],
+        ["inDate", "입고일", "in"], ["supplier", "매입처", "in"], ["spec", "규격", "in"], ["udi", "표준코드(UDI)", "in"], ["lot1", "제조번호", "in"],
         ["exp", "유효기간", "in"], ["lot2", "제조번호(Lot)", "in"], ["serial", "일련번호", "in"], ["prodNo", "조직번호", "in"],
         ["inPrice", "입고단가", "in"], ["note", "비고", "ext"]
       ],
@@ -1935,7 +1903,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         ["returnDate", "반품입고일", "out"], ["note", "비고", "ext"], ["done", "완료", "ext"]
       ],
       all: [
-        ["qc", "판정", "ext"], ["inDate", "입고일", "in"], ["supplier", "매입처", "in"], ["spec", "규격", "in"], ["udi", "표준코드(UDI)", "in"], ["lot1", "제조번호", "in"], ["exp", "유효기간", "in"],
+        ["inDate", "입고일", "in"], ["supplier", "매입처", "in"], ["spec", "규격", "in"], ["udi", "표준코드(UDI)", "in"], ["lot1", "제조번호", "in"], ["exp", "유효기간", "in"],
         ["lot2", "제조번호(Lot)", "in"], ["serial", "일련번호", "in"], ["inPrice", "입고단가", "in"], ["outDate", "출하일", "in"],
         ["client", "거래처명", "out"], ["prodNo", "제품번호(조직번호)", "out"], ["sample", "샘플 여부", "out"], ["qty", "수량", "out"],
         ["outPrice", "출하단가", "out"], ["recipient", "이식자", "out"], ["distRet", "분배명세서<br>원본 회수", "out"],
@@ -5362,22 +5330,14 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       if (f === "qc") openQcModal(row);
     }
 
-    // ---------- 입고 때: 검역대기 + 표준코드 검증 ----------
+    // ---------- 입고 때: 표준코드 검증 ----------
     function qmsOnInbound(newRows) {
-      newRows.forEach(r => { if (!r.qc) r.qc = "검역"; });
       const bad = [...new Set(newRows.map(r => String(r.udi || "").replace(/\s+/g, "")).filter(u => u && !/\(/.test(u) && !(/^\d{14}$/.test(u) && ktssCheckDigitOk(u))))];
       if (bad.length) alert(`표준코드(UDI) 확인 필요 (숫자 14자리 + 검증번호, QSP-112 5.5)\n\n${bad.slice(0, 5).join("\n")}\n\n입고는 등록했습니다. 틀렸으면 시트의 표준코드 칸을 고쳐 주세요.`);
     }
 
     // ---------- 출하 전 확인 ----------
     function qmsOutboundGate(rows) {
-      const hold = rows.filter(r => r.qc === "검역" || r.qc === "부적합");
-      if (hold.length) {
-        alert(`출하할 수 없는 조직이 ${hold.length}건 있습니다 (의료관리자 판정 전이거나 부적합).\n\n` +
-          hold.slice(0, 8).map(r => `· ${qSn(r)} — ${qcText(r)}`).join("\n") +
-          `\n\n위쪽 [🩺 품질 판정]에서 적합 판정을 먼저 해 주세요. (QSP-111 5.1, QSP-120 5.1)`);
-        return false;
-      }
       const expired = rows.filter(r => { const n = qDays(r.exp); return n != null && n < 0; });
       if (expired.length) {
         alert(`유효기간이 지난 조직이 ${expired.length}건 있어 출하할 수 없습니다.\n\n` + expired.slice(0, 8).map(r => `· ${qSn(r)} (유효기간 ${r.exp})`).join("\n"));
@@ -5495,10 +5455,10 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         dueOf: e => e.mfds === "예" && !e.mfdsDate ? { d: e.date, what: "식약처 보고 (법 제9조·제10조)" } : null },
       { k: "ae", name: "부작용", doc: "QSP-124 · 고시 별지5", no: "AE", fields: [
         ["no", "접수번호"], ["date", "알게 된 날", "date"], ["org", "보고 기관"], ["prod", "제품"], ["tissue", "조직번호"], ["lot", "제조번호"], ["opDate", "이식일", "date"],
-        ["serious", "구분", ["중대한 부작용(7일 보고)", "그 밖의 부작용(연도 종료 후 2개월)"]], ["content", "내용", "area"], ["isolate", "같은 제조번호 재고 출하 보류", ["예", "아니오"]],
+        ["serious", "구분", ["중대한 부작용(7일 보고)", "그 밖의 부작용(연도 종료 후 2개월)"]], ["content", "내용", "area"],
         ["mfdsDate", "식약처 보고일", "date"], ["status", "상태", ST], ["note", "비고", "area"]],
         dueOf: e => e.mfdsDate || !e.date ? null : /중대/.test(e.serious || "") ? { d: qAdd(e.date, 7), what: "중대 부작용 식약처 보고 (규칙 제18조⑤)" } : { d: `${(qd(e.date) || qToday()).getFullYear() + 1}.02.28`, what: "부작용 연간 보고" },
-        onSave: e => { if (e.isolate === "예" && e.lot) qmsIsolateLot(e.lot, `부작용 조사 중 (${e.no})`); } },
+      },
       { k: "recall", name: "회수", doc: "QSP-121-F02·F03 · 고시 별지1·4", no: "RC", fields: [
         ["no", "회수번호"], ["date", "회수 결정·통보일", "date"], ["prod", "회수 제품명"], ["lot", "대상 제조번호(여러 개는 쉼표)"], ["reason", "사유", "area"], ["method", "회수 방법", "area"], ["dueRecall", "회수 기한", "date"],
         ["planDate", "회수·폐기 조치계획서 제출일", "date"], ["endDate", "조치 완료일", "date"], ["reportDate", "종료신고일", "date"], ["dispose", "처분 방법·결과", "area"], ["prevent", "재발 방지 대책", "area"], ["status", "상태", ST], ["note", "비고", "area"]],
@@ -5742,10 +5702,10 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       const shipped = rows.filter(x => isShipped(x.r)), stock = rows.filter(x => !isShipped(x.r));
       const orgs = [...new Set(shipped.map(x => ktssClientName(x.r)))];
       document.getElementById("trace_out").innerHTML = rows.length ? `
-        <div class="mb-2"><b>출하 ${shipped.length}건 · ${orgs.length}곳</b> · 남은 재고 ${stock.length}건 ${stock.length ? `<button onclick="qmsIsolateLot(document.getElementById('trace_lot').value,'회수·조사 대상')" class="ml-2 px-2 py-1 bg-rose-50 text-rose-700 border border-rose-300 rounded font-bold">남은 재고 출하 보류</button>` : ""}</div>
+        <div class="mb-2"><b>출하 ${shipped.length}건 · ${orgs.length}곳</b> · 남은 재고 ${stock.length}건</div>
         <div class="mb-2 text-slate-600">출하처: ${orgs.map(escHtml).join(", ") || "-"}</div>
         <table class="w-full"><thead class="bg-slate-100"><tr class="text-slate-600"><th class="p-1.5 text-left">제품</th><th class="p-1.5 text-left">조직번호</th><th class="p-1.5 text-left">제조번호</th><th class="p-1.5 text-left">출하일</th><th class="p-1.5 text-left">거래처</th><th class="p-1.5 text-left">이식자</th><th class="p-1.5 text-left">상태</th></tr></thead><tbody>
-        ${rows.map(({ p, r }) => `<tr class="border-t"><td class="p-1.5">${escHtml(p)}</td><td class="p-1.5 font-mono">${escHtml(qSn(r))}</td><td class="p-1.5 font-mono">${escHtml(r.lot2 || r.lot1 || "")}</td><td class="p-1.5 font-mono">${escHtml(r.outDate || "")}</td><td class="p-1.5">${escHtml(r.client || "")}</td><td class="p-1.5">${escHtml(r.recipient || "")}</td><td class="p-1.5">${isShipped(r) ? "출하" : "재고 · " + escHtml(qcText(r))}</td></tr>`).join("")}
+        ${rows.map(({ p, r }) => `<tr class="border-t"><td class="p-1.5">${escHtml(p)}</td><td class="p-1.5 font-mono">${escHtml(qSn(r))}</td><td class="p-1.5 font-mono">${escHtml(r.lot2 || r.lot1 || "")}</td><td class="p-1.5 font-mono">${escHtml(r.outDate || "")}</td><td class="p-1.5">${escHtml(r.client || "")}</td><td class="p-1.5">${escHtml(r.recipient || "")}</td><td class="p-1.5">${isShipped(r) ? "출하" : "재고"}</td></tr>`).join("")}
         </tbody></table>` : `<div class="p-3 text-slate-500">일치하는 조직이 없습니다.</div>`;
     }
     function exportTrace() {
@@ -5843,7 +5803,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     // =========================================================================
     function qmsTodo() {
       const rows = qAllRows();
-      const quarantine = rows.filter(({ r }) => r.qc === "검역" && !isShipped(r));
+      const quarantine = [];
       const stock = rows.filter(({ r }) => !isShipped(r) && r.qc !== "부적합");
       const expired = stock.filter(({ r }) => { const n = qDays(r.exp); return n != null && n < 0; });
       const exp1 = stock.filter(({ r }) => { const n = qDays(r.exp); return n != null && n >= 0 && n < 31; });
@@ -5880,7 +5840,6 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         .sort((a, b) => b.over - a.over || a.oldest.localeCompare(b.oldest));
       const btn = (label, on) => `<button onclick="${on}" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">${label}</button>`;
       document.getElementById("todo_out").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">
-        ${card("🩺 검역대기 (판정 필요)", t.quarantine.length, "#b45309", groupBy(t.quarantine, ({ p, r }) => `${p} · 입고 ${normDate(r.inDate)} · ${r.lot2 || r.lot1 || ""}`).map(([k, xs]) => `<div>· ${escHtml(k)} · ${xs.length}건</div>`).join(""), btn("판정하기", "closeModal('todoModal');openQcModal()"))}
         ${card("⛔ 유효기간 지난 재고", t.expired.length, "#be123c", lotLines(t.expired), t.expired.length ? btn("부적합 대장 접수", "closeModal('todoModal');openQmsModal('nc',{date:todayDot(),stage:'보관 중',content:'유효기간 경과'})") : "")}
         ${card("⏰ 유효기간 1개월 미만", t.exp1.length, "#c2410c", lotLines(t.exp1))}
         ${card("📅 유효기간 6개월 이내 (반환 검토)", t.exp6.length, "#a16207", lotLines(t.exp6))}
