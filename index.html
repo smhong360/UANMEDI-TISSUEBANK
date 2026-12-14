@@ -439,6 +439,10 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     </div>
     <div class="flex items-center gap-2 text-xs">
       <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded font-semibold">📊 엑셀 다운로드</button>
+      <button onclick="openTodo()" class="px-3 py-1.5 rounded font-bold" style="background:#f59e0b;color:#0f172a">📋 오늘 할 일 <span id="todoBadge" style="display:none;background:#e11d48;color:#fff;border-radius:9999px;padding:0 6px;margin-left:2px"></span></button>
+      <button onclick="openQcModal()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded font-semibold">🩺 품질 판정</button>
+      <button onclick="openQmsModal()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded font-semibold">🗂️ 품질관리 대장</button>
+      <button onclick="openKtssModal()" title="인체조직통합안전관리시스템의 가공후 입고일괄·분배일괄 양식으로 내려받기" class="bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded font-semibold">🏛️ 통합시스템 일괄등록 엑셀</button>
       <button onclick="openModal('settingsModal')" class="admin-only bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded font-semibold">⚙️ 실시간 공유 / 로고 · AI 설정</button>
     </div>
   </header>
@@ -509,6 +513,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         <button onclick="selectBySerialRange()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2 py-0.5 rounded font-semibold">구간선택</button>
       </div>
       <button onclick="sortStockByFIFO()" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded font-semibold">🔃 입고순 정렬</button>
+      <button onclick="sortStockByExp()" title="유효기간이 먼저 끝나는 순서 (선한선출, QSP-120 5.2.2)" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded font-semibold">⏳ 유효기간순 정렬</button>
       <button onclick="clearAllSelections()" class="px-2 py-1 text-rose-600 hover:bg-rose-100 rounded font-bold">✕ 선택해제</button>
       <span class="text-slate-300">|</span>
       <button onclick="copySelectedTissueNos()" title="선택한 행의 조직번호를 한 줄에 하나씩 복사 → 엑셀 한 열에 붙여넣기" class="px-2 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded font-semibold">📋 조직번호 복사</button>
@@ -904,6 +909,187 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     </div>
   </div>
 
+  <!-- 🏛️ 인체조직통합안전관리시스템 일괄등록 엑셀 (가공후 입고일괄 / 가공후 분배일괄) -->
+  <div id="ktssModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl p-5 text-xs">
+      <div class="flex justify-between items-center border-b pb-3 mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">🏛️ 인체조직통합안전관리시스템 일괄등록 엑셀</h3>
+          <p class="text-slate-500 mt-0.5">통합시스템 <b>분배입고관리 › 입고일괄관리 / 분배일괄관리</b>에 그대로 올릴 수 있는 양식(가공후 조직)으로 내려받습니다. 표준코드 = (01)표준코드(UDI) + (10)제조번호(Lot) + (21)조직번호</p>
+        </div>
+        <button onclick="closeModal('ktssModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 mb-3">
+        <button id="ktss_tabIn" onclick="ktssSetTab('in')" class="px-3 py-1.5 rounded-lg font-bold">📥 입고 일괄등록</button>
+        <button id="ktss_tabOut" onclick="ktssSetTab('out')" class="px-3 py-1.5 rounded-lg font-bold">🚚 분배 일괄등록</button>
+      </div>
+      <div class="bg-slate-50 border rounded-lg p-3 space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <b>대상</b>
+          <select id="ktss_scope" onchange="ktssRender()" class="border rounded px-2 py-1">
+            <option value="all">모든 제품 탭</option>
+            <option value="tab">지금 열린 제품 탭만</option>
+            <option value="sel">지금 탭에서 선택한 행</option>
+          </select>
+          <b id="ktss_dateLabel" class="ml-2">입고일</b>
+          <input id="ktss_from" type="text" placeholder="2026.12.01" onchange="ktssRender()" class="border rounded px-2 py-1 font-mono" style="width:100px">
+          ~
+          <input id="ktss_to" type="text" placeholder="2026.12.31" onchange="ktssRender()" class="border rounded px-2 py-1 font-mono" style="width:100px">
+          <span class="text-slate-400">(비우면 전체 기간 · 선택한 행은 기간 무시)</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="ktss_onlyNew" checked onchange="ktssRender()" class="w-3.5 h-3.5"> 아직 '등록 완료'로 표시하지 않은 것만</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="ktss_serial" checked onchange="ktssRender()" class="w-3.5 h-3.5"> 표준코드 끝에 (21) 조직번호 붙이기</label>
+          <span id="ktss_outOpts" class="inline-flex items-center gap-3">
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="ktss_noSample" onchange="ktssRender()" class="w-3.5 h-3.5"> 샘플 출하는 빼기</label>
+          </span>
+        </div>
+      </div>
+      <div id="ktss_clients" class="mt-3"></div>
+      <div id="ktss_summary" class="mt-3"></div>
+      <div id="ktss_preview" class="mt-2 border rounded-lg overflow-y-auto" style="max-height:340px"></div>
+      <div id="ktss_done" class="mt-3"></div>
+      <div class="flex justify-end gap-2 pt-3 border-t mt-3">
+        <button onclick="closeModal('ktssModal')" class="px-4 py-2 bg-slate-100 rounded">닫기</button>
+        <button id="ktss_go" onclick="ktssDownload()" class="px-5 py-2 bg-indigo-600 text-white rounded font-bold disabled:opacity-40">📊 양식 엑셀 내려받기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🩺 품질 판정 (검역대기 → 적합/부적합) -->
+  <div id="qcModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl p-5 text-xs">
+      <div class="flex justify-between items-center border-b pb-3 mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">🩺 품질 판정 (검역대기 → 적합 / 부적합)</h3>
+          <p class="text-slate-500 mt-0.5">새로 입고한 조직은 <b>검역대기</b>로 들어갑니다. 의료관리자가 입고검사기록서·분배명세서·품질보증서를 검토해 판정한 조직만 출하할 수 있습니다. (QSP-111 5.1, QSP-113 5.3, QSP-120 5.1)</p>
+        </div>
+        <button onclick="closeModal('qcModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <b>보기</b>
+        <select id="qc_filter" onchange="qcUi.focus=null;renderQc()" class="border rounded px-2 py-1">
+          <option value="검역">검역대기</option>
+          <option value="none">판정 기록 없음 (이 기능 전에 등록한 재고)</option>
+          <option value="부적합">부적합</option>
+          <option value="적합">적합 (출하 전 재고)</option>
+        </select>
+      </div>
+      <div id="qc_list" class="border rounded-lg overflow-y-auto" style="max-height:340px"></div>
+      <div class="bg-slate-50 border rounded-lg p-3 mt-3 flex flex-wrap gap-2" style="align-items:flex-end">
+        <label class="block"><span class="text-slate-600 font-semibold">판정자 (의료관리자)</span><br><input id="qc_by" type="text" class="border rounded px-2 py-1" style="width:140px"></label>
+        <label class="block"><span class="text-slate-600 font-semibold">판정일</span><br><input id="qc_date" type="text" class="border rounded px-2 py-1 font-mono" style="width:110px"></label>
+        <label class="block flex-1"><span class="text-slate-600 font-semibold">비고 (부적합이면 사유 필수)</span><br><input id="qc_note" type="text" class="border rounded px-2 py-1 w-full"></label>
+        <button onclick="applyQc('적합')" class="px-4 py-2 bg-emerald-600 text-white rounded font-bold">✔ 적합</button>
+        <button onclick="applyQc('부적합')" class="px-4 py-2 bg-rose-600 text-white rounded font-bold">✖ 부적합</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📋 오늘 할 일 -->
+  <div id="todoModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-slate-50 rounded-xl shadow-2xl w-full max-w-6xl p-5 text-xs">
+      <div class="flex justify-between items-center border-b pb-3 mb-3">
+        <h3 class="text-lg font-bold text-slate-800">📋 오늘 할 일</h3>
+        <div class="flex items-center gap-2">
+          <button onclick="closeModal('todoModal');openQcModal()" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">🩺 품질 판정</button>
+          <button onclick="closeModal('todoModal');openQmsModal()" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">🗂️ 품질관리 대장</button>
+          <button onclick="closeModal('todoModal');qmsTraceLot('')" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">🔎 제조번호 추적</button>
+          <button onclick="closeModal('todoModal');openModal('stModal')" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">📦 재고 실사</button>
+          <button onclick="closeModal('todoModal');openModal('rpModal');renderReport()" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">📈 보고서 집계</button>
+          <button onclick="exportAudit()" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">🧾 감사 기록 엑셀</button>
+          <button onclick="downloadBackup()" class="admin-only px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">💾 전체 백업</button>
+          <button onclick="closeModal('todoModal')" class="text-slate-400 hover:text-slate-600 text-xl ml-2">&times;</button>
+        </div>
+      </div>
+      <div id="todo_out"></div>
+    </div>
+  </div>
+
+  <!-- 🗂️ 품질관리 대장 -->
+  <div id="qmsModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl p-5 text-xs">
+      <div class="flex justify-between items-center border-b pb-3 mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">🗂️ 품질관리 대장</h3>
+          <p class="text-slate-500 mt-0.5">SOP 서식 기록을 한곳에서 관리합니다. 기한이 있는 대장은 '오늘 할 일'에 D-day로 나타납니다. 빨간 숫자 = 14일 이내·지난 기한.</p>
+        </div>
+        <button onclick="closeModal('qmsModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div id="qms_regs" class="flex flex-wrap gap-1.5 mb-3"></div>
+      <div class="flex flex-wrap justify-between items-center mb-2">
+        <div id="qms_title"></div>
+        <div class="flex gap-2">
+          <button onclick="qmsExport()" class="px-3 py-1.5 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">📊 엑셀</button>
+          <button onclick="qmsNew()" class="px-3 py-1.5 bg-indigo-600 text-white rounded font-bold">+ 새 기록</button>
+        </div>
+      </div>
+      <div id="qms_form"></div>
+      <div id="qms_list" class="border rounded-lg overflow-y-auto" style="max-height:460px"></div>
+    </div>
+  </div>
+
+  <!-- 🔎 제조번호(Lot) 추적 -->
+  <div id="traceModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl p-5 text-xs">
+      <div class="flex justify-between items-center border-b pb-3 mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">🔎 제조번호(Lot) 추적</h3>
+          <p class="text-slate-500 mt-0.5">회수·부작용 때 같은 제조번호(또는 표준코드)가 나간 모든 병원과 이식자, 남은 재고를 한 번에 찾습니다. (규칙 제18조③, QSP-121)</p>
+        </div>
+        <button onclick="closeModal('traceModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div class="flex flex-wrap gap-2 mb-3">
+        <input id="trace_lot" type="text" placeholder="제조번호 (여러 개는 쉼표)" onkeydown="if(event.key==='Enter')runTrace()" class="flex-1 border rounded px-2 py-1.5 font-mono text-sm">
+        <button onclick="runTrace()" class="px-4 py-1.5 bg-emerald-600 text-white rounded font-bold">찾기</button>
+        <button onclick="exportTrace()" class="px-3 py-1.5 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">📊 엑셀</button>
+      </div>
+      <div id="trace_out" class="overflow-y-auto" style="max-height:460px"></div>
+    </div>
+  </div>
+
+  <!-- 📦 재고 실사 -->
+  <div id="stModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl p-5 text-xs">
+      <div class="flex justify-between items-center border-b pb-3 mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">📦 재고 실사</h3>
+          <p class="text-slate-500 mt-0.5">보관실 실물의 조직번호를 바코드 스캐너로 읽거나 붙여넣으면, 시스템 재고와 대조해 '실물 없음'과 '시스템과 다른 번호'를 보여줍니다. GS1 바코드는 (21) 일련번호로 맞춥니다.</p>
+        </div>
+        <button onclick="closeModal('stModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <b>범위</b>
+        <select id="st_scope" class="border rounded px-2 py-1"><option value="tab">지금 열린 제품 탭</option><option value="all">모든 제품 탭</option></select>
+      </div>
+      <textarea id="st_input" rows="8" placeholder="한 줄에 하나씩 스캔 (예: 26S096-0001 또는 (01)18800072500212(10)B1(21)26S096-0001)" class="w-full border rounded p-2 font-mono"></textarea>
+      <div class="flex justify-end gap-2 mt-2">
+        <button onclick="runStocktake(false)" class="px-4 py-1.5 bg-emerald-600 text-white rounded font-bold">대조하기</button>
+        <button onclick="runStocktake(true)" class="px-4 py-1.5 bg-indigo-600 text-white rounded font-bold">대조 + 기록 저장</button>
+      </div>
+      <div id="st_out" class="mt-3"></div>
+    </div>
+  </div>
+
+  <!-- 📈 보고서 집계 -->
+  <div id="rpModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl p-5 text-xs">
+      <div class="flex justify-between items-center border-b pb-3 mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">📈 조직의 기증·관리 및 이식 보고서 집계 (별지 제8호 작성용)</h3>
+          <p class="text-slate-500 mt-0.5">제품별 입고·분배·이식결과 회수·반품·부적합·재고를 기간별로 셉니다. 엑셀에는 분배 상세 목록도 함께 들어갑니다.</p>
+        </div>
+        <button onclick="closeModal('rpModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <b>연도</b><input id="rp_year" type="text" class="border rounded px-2 py-1 font-mono" style="width:70px" onchange="renderReport()">
+        <select id="rp_half" onchange="renderReport()" class="border rounded px-2 py-1"><option value="0">연간</option><option value="1">상반기</option><option value="2">하반기</option></select>
+        <button onclick="exportReport()" class="px-3 py-1.5 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">📊 엑셀</button>
+      </div>
+      <div id="rp_out"></div>
+    </div>
+  </div>
+
   <!-- 과거 출하 이력 가져오기 -->
   <div id="importShipModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl p-5 text-xs">
@@ -1210,6 +1396,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       normalizeOrder();
       saveLocalCacheSoon();
       renderTable();
+      qmsRefreshBadgeSoon();
       if (rtdb) syncWrite();
     }
 
@@ -1721,18 +1908,19 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     // 보기별 열 구성
     const SHEET_COLS = {
       stock: [
-        ["inDate", "입고일", "in"], ["supplier", "매입처", "in"], ["spec", "규격", "in"], ["udi", "표준코드(UDI)", "in"], ["lot1", "제조번호", "in"],
+        ["qc", "판정", "ext"], ["inDate", "입고일", "in"], ["supplier", "매입처", "in"], ["spec", "규격", "in"], ["udi", "표준코드(UDI)", "in"], ["lot1", "제조번호", "in"],
         ["exp", "유효기간", "in"], ["lot2", "제조번호(Lot)", "in"], ["serial", "일련번호", "in"], ["prodNo", "조직번호", "in"],
         ["inPrice", "입고단가", "in"], ["note", "비고", "ext"]
       ],
       shipped: [
         ["outDate", "출하일", "out"], ["client", "거래처(병원명)", "out"], ["prodNo", "조직번호", "out"], ["spec", "규격", "out"], ["sample", "샘플 여부", "out"],
         ["qty", "수량", "out"], ["outPrice", "출하단가", "out"], ["recipient", "이식자", "out"], ["distRet", "분배명세서<br>원본 회수", "out"],
-        ["inspRet", "검사기록서<br>원본 회수", "out"], ["exp", "유효기간", "in"], ["lot2", "제조번호(Lot)", "in"], ["inDate", "입고일", "in"],
+        ["inspRet", "검사기록서<br>원본 회수", "out"], ["dueRet", "결과기록서<br>회수 기한", "ext"], ["arrTime", "수령 일시", "out"], ["arrTemp", "도착 온도(℃)", "out"],
+        ["exp", "유효기간", "in"], ["lot2", "제조번호(Lot)", "in"], ["inDate", "입고일", "in"],
         ["returnDate", "반품입고일", "out"], ["note", "비고", "ext"], ["done", "완료", "ext"]
       ],
       all: [
-        ["inDate", "입고일", "in"], ["supplier", "매입처", "in"], ["spec", "규격", "in"], ["udi", "표준코드(UDI)", "in"], ["lot1", "제조번호", "in"], ["exp", "유효기간", "in"],
+        ["qc", "판정", "ext"], ["inDate", "입고일", "in"], ["supplier", "매입처", "in"], ["spec", "규격", "in"], ["udi", "표준코드(UDI)", "in"], ["lot1", "제조번호", "in"], ["exp", "유효기간", "in"],
         ["lot2", "제조번호(Lot)", "in"], ["serial", "일련번호", "in"], ["inPrice", "입고단가", "in"], ["outDate", "출하일", "in"],
         ["client", "거래처명", "out"], ["prodNo", "제품번호(조직번호)", "out"], ["sample", "샘플 여부", "out"], ["qty", "수량", "out"],
         ["outPrice", "출하단가", "out"], ["recipient", "이식자", "out"], ["distRet", "분배명세서<br>원본 회수", "out"],
@@ -1764,6 +1952,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     const hideSampleText = (t) => IS_ADMIN ? t : String(t || "").replace(/\s*\(샘플 \d+\)/g, "");
     const viewCols = (v) => (SHEET_COLS[v] || SHEET_COLS.all).filter(c => IS_ADMIN || c[0] !== "sample");
     function cellText(row, f) {
+      if (QMS_VIRTUAL.has(f)) return qmsCellText(row, f);
       if (!IS_ADMIN && f === "outPrice" && row.sample) return ""; // 샘플의 0원 단가도 숨김
       return row[f] ?? "";
     }
@@ -1852,7 +2041,8 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
           if (f.includes("Price")) td.style.textAlign = "right";
           if (COL_MINW[f]) td.style.minWidth = COL_MINW[f];
           td.textContent = cellText(row, f);
-          td.onclick = () => startCellEdit(td, row, f, () => pasteArgs(rowIndex, colIndex));
+          qmsDecorate(td, row, f);
+          td.onclick = () => QMS_VIRTUAL.has(f) ? qmsCellClick(row, f) : startCellEdit(td, row, f, () => pasteArgs(rowIndex, colIndex));
           tr.appendChild(td);
         });
         frag.appendChild(tr);
@@ -2272,6 +2462,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     function openOutboundModal() {
       if (!selectedIds.size) return alert("출하할 제품 행을 먼저 선택해주세요.");
       const rows = getSelectedOutboundRows();
+      if (!qmsOutboundGate(rows)) return; // 판정·유효기간·선한선출 확인
       const total = rows.length;
 
       outboundSampleIds.clear();
@@ -2663,6 +2854,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     // =========================================================================
     const JOURNAL_MAX = 60;
     const JTYPE = {
+      qc: ["품질 판정", "bg-emerald-100 text-emerald-800"],
       inbound: ["입고", "bg-orange-100 text-orange-800"], outbound: ["출하", "bg-blue-100 text-blue-800"],
       bulk: ["일괄 입력", "bg-slate-200 text-slate-800"], return: ["회수·이식자", "bg-teal-100 text-teal-800"],
       delete: ["선택 삭제", "bg-rose-100 text-rose-700"], paste: ["붙여넣기", "bg-sky-100 text-sky-800"], import: ["과거 이력 가져오기", "bg-indigo-100 text-indigo-800"], shipcancel: ["출하 취소", "bg-purple-100 text-purple-800"]
@@ -2691,6 +2883,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     function endJournal() {
       const j = curJ; curJ = null;
       if (!j) return null;
+      qmsAudit(JTYPE[j.type] ? JTYPE[j.type][0] : j.type, j.prod, j.summary);
       delete j._snap;
       Object.entries(j.ledger).forEach(([k, v]) => { v.a = jclone(ledgerGet(ledgerData, k)); });
       const rowAfter = {};
@@ -2798,6 +2991,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       if (Object.keys(changes).length) pushLedger(changes);
 
       e.undone = true; e.undoneAt = Date.now(); e.undoneBy = currentUserName();
+      qmsAudit("작업 취소", e.prod, `${JTYPE[e.type] ? JTYPE[e.type][0] : e.type} 취소: ${e.summary}`);
       saveJournalLocal();
       saveData();
       if (isHistoryOpen()) renderHistory();
@@ -2926,7 +3120,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       const targets = [];
       lines.forEach((cells, i) => {
         const row = visible[rowIndex + i]; if (!row) return;
-        cells.forEach((v, j) => { const c = cols[colIndex + j]; if (c) targets.push({ row, f: c[0], v: v.trim() }); });
+        cells.forEach((v, j) => { const c = cols[colIndex + j]; if (c && !QMS_VIRTUAL.has(c[0])) targets.push({ row, f: c[0], v: v.trim() }); });
       });
       if (!targets.length) return;
       const rowsHit = [...new Set(targets.map(t => t.row))];
@@ -3426,6 +3620,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
           itemName: info.itemName, spec: info.spec, storage: info.storage, approveDate: info.approveDate, route: g("in_route"),
           lines: inboundLinesOf(newRows) });
       newRows.forEach(r => { r.inBatch = curJ.id; }); // 이 입고 묶음 표시 (취소할 때 이 표시로 찾음 → 이력 용량 절약)
+      qmsOnInbound(newRows); // 검역대기로 등록 + 표준코드 검증
       const inspIds = recordInbound(newRows, info, currentProduct, true);
       endJournal();
       saveData();
@@ -4821,6 +5016,898 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     }
 
     function exportCurrentLedgerDocx() { exportLedgerDocx(ledgerUi.tab, ledgerUi.month, ledgerUi.group); }
+
+    // =========================================================================
+    // 🏛️ 인체조직통합안전관리시스템 일괄등록 엑셀 (가공후 입고일괄 / 가공후 분배일괄)
+    //   입고 양식: 시트 "Sheet0"  A열 = 표준코드
+    //   분배 양식: 시트 "가공후조직일괄분배"  표준코드 · 분배기관(분배처 ID) · 분배일자(YYYY-MM-DD) · 비고 · 분배구분
+    //   표준코드 = (01)표준코드(UDI) + (10)제조번호(Lot) + (21)조직번호  (분배명세서에 찍는 것과 같은 규칙)
+    //   거래처별 분배처 ID · 분배구분 = 공유 DB tissueBank/ktssClients/<거래처> (한 번 넣으면 모두 같이 씀)
+    //   내려받아 통합시스템에 올린 뒤 [등록 완료로 표시] → 행에 ktssIn / ktssOut 기록 → 다음엔 안 올린 것만 골라짐
+    // =========================================================================
+    const KTSS_TYPES = ["타조직은행 분배", "이식의료기관 분배", "부적합조직 연구용분배", "수출", "기타"]; // 통합시스템 양식의 '셀렉트박스' 순서
+    const KTSS_DEFAULT_TYPE = "이식의료기관 분배";
+    const KTSS_LS = "UAN_KTSS_CLIENTS";
+    let ktssClients = (() => { try { return JSON.parse(localStorage.getItem(KTSS_LS)) || {}; } catch (e) { return {}; } })();
+    let ktssSyncOn = false;
+    const ktssUi = { tab: "in", items: [], done: null };
+
+    function ktssStartSync() {
+      if (ktssSyncOn || !rtdb || !dbm) return;
+      ktssSyncOn = true;
+      dbm.onValue(dbm.ref(rtdb, "tissueBank/ktssClients"), snap => {
+        const next = {};
+        Object.entries(snap.val() || {}).forEach(([k, v]) => { if (v) next[decKey(k)] = v; });
+        ktssClients = next;
+        try { localStorage.setItem(KTSS_LS, JSON.stringify(ktssClients)); } catch (e) {}
+        if (isKtssOpen() && ktssUi.tab === "out" && !ktssEditing()) ktssRender();
+      }, e => { console.error(e); ktssSyncOn = false; });
+    }
+    function isKtssOpen() { const m = document.getElementById("ktssModal"); return !!m && !m.classList.contains("hidden"); }
+    function ktssEditing() { const a = document.activeElement; return !!(a && a.closest && a.closest("#ktss_clients") && /INPUT|SELECT/.test(a.tagName)); }
+    const ktssClientName = r => String(r.client || "").trim();
+    const ktssClientOf = r => ktssClients[ktssClientName(r)] || {};
+    const ktssOutKey = r => normDate(r.outDate) + "|" + ktssClientName(r); // 출하를 취소·변경하면 '등록 완료' 표시가 자동으로 풀림
+    const ktssYmd = d => (/^\d{4}\.\d{2}\.\d{2}$/.test(d) ? d.replace(/\./g, "-") : d);
+
+    function ktssSetClient(name, field, val) {
+      const c = { ...(ktssClients[name] || {}) };
+      c[field] = String(val ?? "").trim();
+      ktssClients[name] = c;
+      try { localStorage.setItem(KTSS_LS, JSON.stringify(ktssClients)); } catch (e) {}
+      if (rtdb && dbm) {
+        dbm.update(dbm.ref(rtdb, "tissueBank/ktssClients"), { [encKey(name)]: c })
+          .catch(e => { console.error(e); alert("분배처 ID 저장 실패: " + (e.code || e.message)); });
+      }
+      ktssRender();
+    }
+
+    // 표준코드 앞 14자리 검증번호 (QSP-112 5.5.2: 오른쪽부터 짝수 자리 ×3 + 홀수 자리, 10의 배수까지 모자란 값)
+    function ktssCheckDigitOk(d14) {
+      if (!/^\d{14}$/.test(d14)) return false;
+      let sum = 0;
+      for (let i = 0; i < 13; i++) sum += Number(d14[i]) * ((14 - i) % 2 === 0 ? 3 : 1);
+      return (10 - (sum % 10)) % 10 === Number(d14[13]);
+    }
+
+    function ktssCode(r, withSerial) {
+      const u = String(r.udi || "").replace(/\s+/g, "");
+      if (!u) return { code: "", warn: "표준코드(UDI) 칸이 비어 있음" };
+      const lot = String(r.lot2 || r.lot1 || "").replace(/\s+/g, "");
+      const ser = String(r.prodNo || r.serial || "").replace(/\s+/g, "");
+      let code;
+      if (/\(01\)/.test(u)) { // 이미 (01)…(10)… 형태로 넣은 경우
+        code = u;
+        if (!/\(10\)/.test(code) && lot) code += "(10)" + lot;
+        if (withSerial && !/\(21\)/.test(code) && ser) code += "(21)" + ser;
+      } else {
+        code = "(01)" + u + (lot ? "(10)" + lot : "") + (withSerial && ser ? "(21)" + ser : "");
+      }
+      const m = code.match(/\(01\)(\d+)/);
+      let warn = "";
+      if (!m || m[1].length !== 14) warn = "(01) 뒤가 숫자 14자리가 아님";
+      else if (!ktssCheckDigitOk(m[1])) warn = "표준코드 검증번호(끝자리)가 맞지 않음";
+      else if (!/\(10\)/.test(code)) warn = "(10) 배치번호(제조번호) 없음";
+      return { code, warn };
+    }
+
+    function ktssCollect(kind) {
+      const g = id => document.getElementById(id);
+      const from = normDate(g("ktss_from").value), to = normDate(g("ktss_to").value);
+      const scope = g("ktss_scope").value;
+      const onlyNew = g("ktss_onlyNew").checked, withSerial = g("ktss_serial").checked, noSample = g("ktss_noSample").checked;
+      const prods = scope === "all" ? Object.keys(appData) : [currentProduct];
+      const out = [];
+      prods.forEach(p => (appData[p] || []).forEach(r => {
+        if (scope === "sel" && !selectedIds.has(r.id)) return;
+        let date;
+        if (kind === "in") {
+          date = normDate(r.inDate);
+          if (onlyNew && r.ktssIn) return;
+        } else {
+          if (!isShipped(r)) return;
+          date = normDate(r.outDate);
+          if (noSample && r.sample) return;
+          if (onlyNew && r.ktssOut && r.ktssOut === ktssOutKey(r)) return;
+        }
+        if (scope !== "sel") {
+          if (from && (!date || date < from)) return;
+          if (to && (!date || date > to)) return;
+        }
+        out.push({ prod: p, r, date, ...ktssCode(r, withSerial) });
+      }));
+      const sn = x => String(x.r.prodNo || x.r.serial || "");
+      out.sort((a, b) => (a.date || "").localeCompare(b.date || "") || a.prod.localeCompare(b.prod, "ko") || sn(a).localeCompare(sn(b), undefined, { numeric: true }));
+      const cnt = {};
+      out.forEach(x => { if (x.code) cnt[x.code] = (cnt[x.code] || 0) + 1; });
+      out.forEach(x => { if (x.code && cnt[x.code] > 1) x.warn = (x.warn ? x.warn + " · " : "") + "같은 표준코드가 여러 줄"; });
+      return out;
+    }
+
+    function openKtssModal(tab) {
+      ktssStartSync();
+      if (tab) ktssUi.tab = tab;
+      const g = id => document.getElementById(id);
+      if (!g("ktss_from").value && !g("ktss_to").value) { const t = todayDot(); g("ktss_from").value = t.slice(0, 8) + "01"; g("ktss_to").value = t; }
+      g("ktss_scope").value = selectedIds.size ? "sel" : "all";
+      ktssUi.done = null;
+      openModal("ktssModal");
+      ktssRender();
+    }
+    function ktssSetTab(t) { ktssUi.tab = t; ktssUi.done = null; ktssRender(); }
+
+    function ktssRender() {
+      const g = id => document.getElementById(id);
+      const kind = ktssUi.tab, isOut = kind === "out";
+      const on = "px-3 py-1.5 rounded-lg font-bold bg-indigo-600 text-white";
+      const off = "px-3 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      g("ktss_tabIn").className = isOut ? off : on;
+      g("ktss_tabOut").className = isOut ? on : off;
+      g("ktss_outOpts").classList.toggle("hidden", !isOut);
+      g("ktss_dateLabel").textContent = isOut ? "출하일(분배일자)" : "입고일";
+      const selOpt = g("ktss_scope").options[2];
+      selOpt.textContent = `지금 탭에서 선택한 행 (${selectedIds.size}건)`;
+      selOpt.disabled = !selectedIds.size;
+      if (!selectedIds.size && g("ktss_scope").value === "sel") g("ktss_scope").value = "all";
+
+      const items = ktssCollect(kind);
+      ktssUi.items = items;
+
+      // 분배: 거래처별 분배처 ID · 분배구분
+      let ch = "";
+      if (isOut && items.length) {
+        const byName = {};
+        items.forEach(x => { const n = ktssClientName(x.r); byName[n] = (byName[n] || 0) + 1; });
+        const names = Object.keys(byName).sort((a, b) => a.localeCompare(b, "ko"));
+        ch = `<div class="border rounded-lg p-3 bg-amber-50 border-amber-300">
+          <div class="font-bold text-slate-800 mb-1">거래처별 분배처 ID (통합시스템 › 포탈정보관리 › 분배처관리 › 분배처목록의 ID, 예: 004045)</div>
+          <div class="text-slate-500 mb-2">기관 이름이 아니라 <b>분배처 ID</b>를 넣어야 등록됩니다. 한 번 넣으면 저장되어 모두 같이 씁니다.</div>
+          <table class="w-full"><thead><tr class="text-slate-600"><th class="p-1.5 text-left">거래처명</th><th class="p-1.5 text-left">분배처 ID</th><th class="p-1.5 text-left">분배구분</th><th class="p-1.5 text-right">건수</th></tr></thead><tbody>
+          ${names.map(n => {
+            const c = ktssClients[n] || {};
+            const t = c.type || KTSS_DEFAULT_TYPE;
+            return `<tr class="border-t border-amber-300">
+              <td class="p-1.5 font-semibold">${escHtml(n)}</td>
+              <td class="p-1.5"><input type="text" value="${escHtml(c.id || "")}" placeholder="분배처 ID" data-n="${escHtml(n)}" onchange="ktssSetClient(this.dataset.n,'id',this.value)" class="border rounded px-2 py-1 font-mono ${c.id ? "" : "border-rose-400 bg-rose-50"}" style="width:110px"></td>
+              <td class="p-1.5"><select data-n="${escHtml(n)}" onchange="ktssSetClient(this.dataset.n,'type',this.value)" class="border rounded px-2 py-1">${KTSS_TYPES.map(o => `<option ${o === t ? "selected" : ""}>${o}</option>`).join("")}</select></td>
+              <td class="p-1.5 text-right">${byName[n]}</td></tr>`;
+          }).join("")}</tbody></table></div>`;
+      }
+      if (!ktssEditing()) g("ktss_clients").innerHTML = ch;
+
+      const noCode = items.filter(x => !x.code).length;
+      const warnN = items.filter(x => x.code && x.warn).length;
+      const missingIdNames = isOut ? [...new Set(items.filter(x => x.code && !ktssClientOf(x.r).id).map(x => ktssClientName(x.r)))] : [];
+      const ok = items.filter(x => x.code).length;
+      g("ktss_summary").innerHTML = items.length
+        ? `<div class="flex flex-wrap gap-3 items-center">
+            <b class="text-slate-800">엑셀에 들어갈 줄: ${ok}건</b>
+            ${noCode ? `<span class="text-rose-700 font-bold">표준코드(UDI) 없음 ${noCode}건 → 파일에서 빠짐 (시트의 표준코드 칸을 먼저 채워 주세요)</span>` : ""}
+            ${warnN ? `<span class="text-amber-800 font-bold">확인 필요 ${warnN}건 (오른쪽 '확인' 칸)</span>` : ""}
+            ${missingIdNames.length ? `<span class="text-rose-700 font-bold">분배처 ID 없는 거래처 ${missingIdNames.length}곳 → 위 노란 칸에 넣어 주세요</span>` : ""}
+          </div>`
+        : `<div class="text-slate-500">조건에 맞는 ${isOut ? "출하" : "입고"} 내역이 없습니다. 기간이나 '아직 등록 완료로 표시하지 않은 것만'을 확인해 주세요.</div>`;
+
+      const MAX = 500;
+      const head = isOut
+        ? `<th class="p-1.5 text-left">#</th><th class="p-1.5 text-left">제품 탭</th><th class="p-1.5 text-left">조직번호</th><th class="p-1.5 text-left">표준코드</th><th class="p-1.5 text-left">거래처</th><th class="p-1.5 text-left">분배기관</th><th class="p-1.5 text-left">분배일자</th><th class="p-1.5 text-left">비고</th><th class="p-1.5 text-left">분배구분</th><th class="p-1.5 text-left">확인</th>`
+        : `<th class="p-1.5 text-left">#</th><th class="p-1.5 text-left">제품 탭</th><th class="p-1.5 text-left">입고일</th><th class="p-1.5 text-left">조직번호</th><th class="p-1.5 text-left">표준코드</th><th class="p-1.5 text-left">확인</th>`;
+      const body = items.slice(0, MAX).map((x, i) => {
+        const c = ktssClientOf(x.r);
+        const bad = !x.code ? "bg-rose-50" : (x.warn || (isOut && !c.id)) ? "bg-amber-50" : "";
+        const warn = escHtml(x.code ? x.warn : "표준코드 없음 (빠짐)");
+        const sn = escHtml(x.r.prodNo || x.r.serial || "");
+        return isOut
+          ? `<tr class="border-t ${bad}"><td class="p-1.5">${i + 1}</td><td class="p-1.5">${escHtml(x.prod)}</td><td class="p-1.5 font-mono">${sn}</td><td class="p-1.5 font-mono">${escHtml(x.code)}</td><td class="p-1.5">${escHtml(ktssClientName(x.r))}</td><td class="p-1.5 font-mono">${escHtml(c.id || "")}</td><td class="p-1.5 font-mono">${escHtml(ktssYmd(x.date))}</td><td class="p-1.5">${x.r.sample ? "샘플" : ""}</td><td class="p-1.5">${escHtml(c.type || KTSS_DEFAULT_TYPE)}</td><td class="p-1.5 text-rose-700">${warn}</td></tr>`
+          : `<tr class="border-t ${bad}"><td class="p-1.5">${i + 1}</td><td class="p-1.5">${escHtml(x.prod)}</td><td class="p-1.5 font-mono">${escHtml(x.date)}</td><td class="p-1.5 font-mono">${sn}</td><td class="p-1.5 font-mono">${escHtml(x.code)}</td><td class="p-1.5 text-rose-700">${warn}</td></tr>`;
+      }).join("");
+      g("ktss_preview").innerHTML = items.length
+        ? `<table class="w-full"><thead class="bg-slate-100" style="position:sticky;top:0"><tr class="text-slate-600">${head}</tr></thead><tbody>${body}</tbody></table>${items.length > MAX ? `<div class="p-2 text-slate-500">미리보기는 앞 ${MAX}건만 보여 줍니다. 파일에는 ${ok}건이 모두 들어갑니다.</div>` : ""}`
+        : "";
+      g("ktss_go").disabled = !ok;
+
+      const d = ktssUi.done;
+      g("ktss_done").innerHTML = d && d.kind === kind
+        ? `<div class="border rounded-lg p-3 bg-emerald-50 border-emerald-400 flex flex-wrap items-center gap-2">
+            <span>📊 <b>${escHtml(d.file)}</b> 을(를) 내려받았습니다. 통합시스템에 올려 등록이 끝났으면 →</span>
+            <button onclick="ktssMarkDone()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold">✔ 등록 완료로 표시 (${d.ids.length}건)</button>
+            <span class="text-slate-500">표시해 두면 다음부터 '아직 표시하지 않은 것만'에서 빠집니다.</span>
+          </div>`
+        : "";
+    }
+
+    async function ktssDownload() {
+      if (typeof ExcelJS === "undefined") return alert("엑셀 만들기 도구(ExcelJS)를 불러오지 못했습니다.");
+      ktssRender();
+      const kind = ktssUi.tab, isOut = kind === "out";
+      const items = ktssUi.items.filter(x => x.code);
+      if (!items.length) return alert("엑셀에 넣을 표준코드가 없습니다.");
+      if (isOut) {
+        const miss = [...new Set(items.filter(x => !ktssClientOf(x.r).id).map(x => ktssClientName(x.r)))];
+        if (miss.length) return alert("분배처 ID가 없는 거래처가 있습니다. 노란 칸에 ID를 넣어 주세요.\n\n" + miss.join("\n"));
+      }
+      const warnN = items.filter(x => x.warn).length;
+      if (warnN && !confirm(`확인이 필요한 줄이 ${warnN}건 있습니다 (미리보기의 '확인' 칸).\n그래도 내려받을까요?`)) return;
+
+      const wb = new ExcelJS.Workbook();
+      let base;
+      if (!isOut) {
+        const ws = wb.addWorksheet("Sheet0");
+        ws.getColumn(1).width = 52;
+        ws.addRow(["표준코드"]).font = { bold: true };
+        items.forEach(x => { const row = ws.addRow([x.code]); row.getCell(1).numFmt = "@"; });
+        base = "가공후_입고_일괄등록";
+      } else {
+        const ws = wb.addWorksheet("가공후조직일괄분배");
+        [52, 12, 14, 20, 22].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+        ws.addRow(["표준코드", "분배기관", "분배일자", "비고", "분배구분"]).font = { bold: true };
+        items.forEach(x => {
+          const c = ktssClientOf(x.r);
+          const row = ws.addRow([x.code, String(c.id), ktssYmd(x.date), x.r.sample ? "샘플" : "", c.type || KTSS_DEFAULT_TYPE]);
+          [1, 2, 3, 4].forEach(k => { row.getCell(k).numFmt = "@"; }); // 분배처 ID 앞자리 0 · 날짜 형식 그대로 (글자)
+          row.getCell(5).dataValidation = { type: "list", allowBlank: true, formulae: ["셀렉트박스!$A$1:$A$6"] };
+        });
+        const sb = wb.addWorksheet("셀렉트박스");
+        ["전체", ...KTSS_TYPES].forEach(v => sb.addRow([v]));
+        base = "가공후_분배_일괄등록";
+      }
+      const t = todayDot().replace(/\./g, "");
+      const file = `${base}_${t}.xlsx`;
+      const buf = await wb.xlsx.writeBuffer();
+      await downloadBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), file);
+      ktssUi.done = { kind, file, ids: items.map(x => [x.prod, x.r.id]) };
+      ktssRender();
+    }
+
+    function ktssMarkDone() {
+      const d = ktssUi.done;
+      if (!d) return;
+      const today = todayDot();
+      let n = 0;
+      d.ids.forEach(([p, id]) => {
+        const r = (appData[p] || []).find(x => x.id === id);
+        if (!r) return;
+        if (d.kind === "in") r.ktssIn = today;
+        else { r.ktssOut = ktssOutKey(r); r.ktssOutAt = today; }
+        n++;
+      });
+      ktssUi.done = null;
+      saveData();
+      ktssRender();
+      alert(`${n}건을 통합시스템 ${d.kind === "in" ? "입고" : "분배"} 등록 완료로 표시했습니다.`);
+    }
+
+    // =========================================================================
+    // 🩺 품질관리(QMS) 기능 — SOP·법령 요구사항
+    //   · 조직 상태: 입고 = 검역대기 → 의료관리자 판정(적합/부적합) 뒤에만 출하   (QSP-111 5.1, QSP-113 5.3, QSP-120 5.1)
+    //   · 유효기간: 만료 출하 차단, 1개월 미만 확인, 6개월 이내 목록, 유효기간순 정렬 (QSP-120 5.2.2, QSP-121)
+    //   · 조직이식결과기록서: 출하일 + 1개월 회수 기한 표시 (규칙 제18조②, QSP-120 5.2.4)
+    //   · 오늘 할 일(대시보드), 품질관리 대장(반환·부적합·부작용·회수·불만·CAPA·일탈·변경·분배요청·온습도·청소·장비·교육·건강검진·자율점검·문서·공급처)
+    //   · 제조번호(Lot) 추적, 재고 실사, 보고서 집계(별지 제8호), 전체 백업, 감사 기록(작업 이력 60건 제한 없이 보존)
+    //   공유 DB:  tissueBank/qms/<대장>/<id>   ·   tissueBank/audit/<id>
+    // =========================================================================
+    const QC_LABEL = { "검역": "검역대기", "적합": "적합", "부적합": "부적합" };
+    const QMS_VIRTUAL = new Set(["qc", "dueRet"]);
+    const DAY = 86400000;
+
+    // 날짜 글자 → Date (2026.12.14 / 20261214 / 2026-12 / 2026.12 → 그 달 말일)
+    function qd(raw) {
+      const s = String(raw ?? "").trim();
+      if (!s) return null;
+      let m = s.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || s.replace(/\D/g, "").match(/^(\d{4})(\d{2})(\d{2})$/);
+      if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+      m = s.match(/^(\d{4})\D+(\d{1,2})$/) || s.replace(/\D/g, "").match(/^(\d{4})(\d{2})$/);
+      if (m) return new Date(+m[1], +m[2], 0);
+      return null;
+    }
+    function qToday() { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); }
+    function qDays(raw) { const d = qd(raw); return d ? Math.round((d - qToday()) / DAY) : null; } // 오늘부터 남은 날
+    function qAdd(raw, days) { const d = qd(raw); if (!d) return ""; const x = new Date(d.getTime() + days * DAY); return qFmt(x); }
+    function qAddMonths(raw, months) { const d = qd(raw); if (!d) return ""; const x = new Date(d.getFullYear(), d.getMonth() + months, d.getDate()); return qFmt(x); }
+    function qFmt(d) { return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`; }
+    function qDday(n) { return n == null ? "" : n === 0 ? "D-day" : n > 0 ? `D-${n}` : `${-n}일 지남`; }
+    const qSn = r => String(r.prodNo || r.serial || "");
+    const qAllRows = () => Object.entries(appData).flatMap(([p, list]) => (list || []).map(r => ({ p, r })));
+
+    // ---------- 시트 칸 ----------
+    function qcText(row) { return row.qc ? (QC_LABEL[row.qc] || row.qc) : "–"; }
+    function dueRetInfo(row) {
+      if (!isShipped(row)) return null;
+      if (isReturned(row)) return { text: "회수", cls: "text-emerald-700" };
+      if (row.returnDate) return { text: "반품", cls: "text-slate-500" };
+      const due = qAddMonths(row.outDate, 1);
+      if (!due) return { text: "출하일?", cls: "text-slate-400" };
+      const n = qDays(due);
+      return { text: `${due.slice(5)} (${qDday(n)})`, cls: n < 0 ? "text-rose-700 font-bold" : n <= 7 ? "text-amber-800 font-bold" : "text-slate-600", n };
+    }
+    function qmsCellText(row, f) {
+      if (f === "qc") return qcText(row);
+      if (f === "dueRet") { const i = dueRetInfo(row); return i ? i.text : ""; }
+      return null;
+    }
+    function qmsDecorate(td, row, f) {
+      if (f === "qc") {
+        const c = row.qc === "검역" ? "background:#fef3c7;color:#92400e" : row.qc === "적합" ? "background:#d1fae5;color:#065f46" : row.qc === "부적합" ? "background:#ffe4e6;color:#9f1239" : "color:#94a3b8";
+        td.innerHTML = `<span style="${c};padding:1px 6px;border-radius:9999px;font-weight:700;white-space:nowrap">${escHtml(qcText(row))}</span>`;
+        td.title = row.qc ? `${qcText(row)}${row.qcBy ? " · 판정 " + row.qcBy : ""}${row.qcDate ? " " + row.qcDate : ""}${row.qcNote ? " · " + row.qcNote : ""}` : "판정 기록 없음 (이전 등록 재고) · 누르면 판정";
+        td.style.cursor = "pointer";
+      } else if (f === "dueRet") {
+        const i = dueRetInfo(row);
+        if (i) td.className += " " + i.cls;
+        td.title = "조직이식결과기록서 회수 기한 = 출하일 + 1개월 (규칙 제18조②). '이식자' 또는 '분배명세서 원본 회수' 칸을 채우면 회수로 봅니다.";
+      } else if (f === "exp" && !isShipped(row)) {
+        const n = qDays(row.exp);
+        if (n == null) return;
+        if (n < 0) { td.style.background = "#ffe4e6"; td.style.color = "#9f1239"; td.style.fontWeight = "700"; td.title = "유효기간 지남 — 출하 불가"; }
+        else if (n < 31) { td.style.background = "#ffedd5"; td.style.color = "#9a3412"; td.style.fontWeight = "700"; td.title = `유효기간 ${n}일 남음 (1개월 미만)`; }
+        else if (n <= 183) { td.style.background = "#fef9c3"; td.title = `유효기간 ${n}일 남음 (6개월 이내: 반환 검토 대상, QSP-121)`; }
+      }
+    }
+    function qmsCellClick(row, f) {
+      if (f === "qc") openQcModal(row);
+    }
+
+    // ---------- 입고 때: 검역대기 + 표준코드 검증 ----------
+    function qmsOnInbound(newRows) {
+      newRows.forEach(r => { if (!r.qc) r.qc = "검역"; });
+      const bad = [...new Set(newRows.map(r => String(r.udi || "").replace(/\s+/g, "")).filter(u => u && !/\(/.test(u) && !(/^\d{14}$/.test(u) && ktssCheckDigitOk(u))))];
+      if (bad.length) alert(`표준코드(UDI) 확인 필요 (숫자 14자리 + 검증번호, QSP-112 5.5)\n\n${bad.slice(0, 5).join("\n")}\n\n입고는 등록했습니다. 틀렸으면 시트의 표준코드 칸을 고쳐 주세요.`);
+    }
+
+    // ---------- 출하 전 확인 ----------
+    function qmsOutboundGate(rows) {
+      const hold = rows.filter(r => r.qc === "검역" || r.qc === "부적합");
+      if (hold.length) {
+        alert(`출하할 수 없는 조직이 ${hold.length}건 있습니다 (의료관리자 판정 전이거나 부적합).\n\n` +
+          hold.slice(0, 8).map(r => `· ${qSn(r)} — ${qcText(r)}`).join("\n") +
+          `\n\n위쪽 [🩺 품질 판정]에서 적합 판정을 먼저 해 주세요. (QSP-111 5.1, QSP-120 5.1)`);
+        return false;
+      }
+      const expired = rows.filter(r => { const n = qDays(r.exp); return n != null && n < 0; });
+      if (expired.length) {
+        alert(`유효기간이 지난 조직이 ${expired.length}건 있어 출하할 수 없습니다.\n\n` + expired.slice(0, 8).map(r => `· ${qSn(r)} (유효기간 ${r.exp})`).join("\n"));
+        return false;
+      }
+      const soon = rows.filter(r => { const n = qDays(r.exp); return n != null && n < 31; });
+      if (soon.length && !confirm(`유효기간이 1개월도 안 남은 조직이 ${soon.length}건 있습니다.\n` + soon.slice(0, 5).map(r => `· ${qSn(r)} (유효기간 ${r.exp})`).join("\n") + `\n\n그래도 출하할까요?`)) return false;
+      // 선한선출: 고른 것보다 유효기간이 먼저 끝나는 적합 재고가 남아 있으면 알림
+      const picked = new Set(rows.map(r => r.id));
+      const maxExp = Math.max(...rows.map(r => (qd(r.exp) || new Date(8.64e15)).getTime()));
+      const earlier = (appData[currentProduct] || []).filter(r => !picked.has(r.id) && !isShipped(r) && r.qc !== "검역" && r.qc !== "부적합" &&
+        (r.spec || "") === (rows[0].spec || "") && qd(r.exp) && qd(r.exp).getTime() < maxExp && qDays(r.exp) >= 0);
+      if (earlier.length && !confirm(`같은 규격에 유효기간이 더 먼저 끝나는 재고가 ${earlier.length}건 있습니다 (예: ${qSn(earlier[0])}, 유효기간 ${earlier[0].exp}).\n선입선출·선한선출 원칙(QSP-120 5.2.2)에 맞는지 확인해 주세요.\n\n[확인] 그대로 출하   [취소] 다시 고르기`)) return false;
+      return true;
+    }
+
+    function sortStockByExp() {
+      if (!appData[currentProduct]) return;
+      const k = r => (qd(r.exp) || new Date(8.64e15)).getTime();
+      appData[currentProduct].sort((a, b) => k(a) - k(b) || compareFIFO(a, b));
+      saveData();
+    }
+
+    // =========================================================================
+    // 🩺 품질 판정 (검역대기 → 적합 / 부적합)
+    // =========================================================================
+    const qcUi = { filter: "검역", focus: null };
+    function openQcModal(row) {
+      qcUi.focus = null;
+      if (row) {
+        qcUi.filter = row.qc === "검역" ? "검역" : row.qc === "부적합" ? "부적합" : row.qc === "적합" ? "적합" : "none";
+        qcUi.focus = qcGroupKey(currentProduct, row);
+      }
+      const g = id => document.getElementById(id);
+      g("qc_filter").value = qcUi.filter;
+      g("qc_by").value = g("qc_by").value || localStorage.getItem("UAN_QC_BY") || "";
+      g("qc_date").value = todayDot();
+      g("qc_note").value = "";
+      openModal("qcModal");
+      renderQc();
+    }
+    const qcGroupKey = (p, r) => [p, normDate(r.inDate), r.lot2 || r.lot1 || "", normDate(r.exp), r.spec || "", r.qc || ""].join("|");
+    function qcGroups() {
+      const f = qcUi.filter = document.getElementById("qc_filter").value;
+      const map = new Map();
+      qAllRows().forEach(({ p, r }) => {
+        if (f === "none" ? (r.qc || isShipped(r)) : r.qc !== f) return;
+        if (f === "적합" && isShipped(r)) return;
+        const k = qcGroupKey(p, r);
+        if (!map.has(k)) map.set(k, { key: k, p, rows: [] });
+        map.get(k).rows.push(r);
+      });
+      return [...map.values()].sort((a, b) => a.p.localeCompare(b.p, "ko") || normDate(a.rows[0].inDate).localeCompare(normDate(b.rows[0].inDate)));
+    }
+    function renderQc() {
+      const groups = qcGroups();
+      const box = document.getElementById("qc_list");
+      box.innerHTML = groups.length ? `<table class="w-full"><thead class="bg-slate-100" style="position:sticky;top:0"><tr class="text-slate-600">
+          <th class="p-1.5"><input type="checkbox" onchange="document.querySelectorAll('#qc_list .qc-g').forEach(c=>c.checked=this.checked)"></th>
+          <th class="p-1.5 text-left">제품 탭</th><th class="p-1.5 text-left">입고일</th><th class="p-1.5 text-left">제조번호(Lot)</th><th class="p-1.5 text-left">조직번호</th>
+          <th class="p-1.5 text-left">규격</th><th class="p-1.5 text-left">유효기간</th><th class="p-1.5 text-right">수량</th><th class="p-1.5 text-left">현재 판정</th></tr></thead><tbody>
+        ${groups.map((g, i) => { const r0 = g.rows[0]; return `<tr class="border-t">
+          <td class="p-1.5 text-center"><input type="checkbox" class="qc-g" data-i="${i}" ${qcUi.focus === g.key ? "checked" : ""}></td>
+          <td class="p-1.5">${escHtml(g.p)}</td><td class="p-1.5 font-mono">${escHtml(normDate(r0.inDate))}</td><td class="p-1.5 font-mono">${escHtml(r0.lot2 || r0.lot1 || "")}</td>
+          <td class="p-1.5 font-mono">${escHtml(rangeSummary(g.rows))}</td><td class="p-1.5">${escHtml(r0.spec || "")}</td><td class="p-1.5 font-mono">${escHtml(r0.exp || "")}</td>
+          <td class="p-1.5 text-right">${g.rows.length}</td><td class="p-1.5">${escHtml(qcText(r0))}${r0.qcBy ? ` <span class="text-slate-400">(${escHtml(r0.qcBy)} ${escHtml(r0.qcDate || "")})</span>` : ""}</td></tr>`; }).join("")}
+        </tbody></table>` : `<div class="p-3 text-slate-500">해당하는 조직이 없습니다.</div>`;
+      qcUi.groups = groups;
+    }
+    function applyQc(result) {
+      const g = id => document.getElementById(id);
+      const picked = [...document.querySelectorAll("#qc_list .qc-g:checked")].map(c => qcUi.groups[+c.dataset.i]);
+      if (!picked.length) return alert("판정할 줄을 먼저 체크해 주세요.");
+      const by = g("qc_by").value.trim(), date = normDate(g("qc_date").value) || todayDot(), note = g("qc_note").value.trim();
+      if (!by) return alert("판정자(의료관리자) 이름을 넣어 주세요.");
+      if (result === "부적합" && !note) return alert("부적합 사유를 비고에 적어 주세요.");
+      const n = picked.reduce((a, x) => a + x.rows.length, 0);
+      if (!confirm(`${n}건을 '${result}'(으)로 판정합니다.\n판정자 ${by} · 판정일 ${date}${note ? "\n비고: " + note : ""}\n\n계속할까요?`)) return;
+      try { localStorage.setItem("UAN_QC_BY", by); } catch (e) {}
+      const byProd = {};
+      picked.forEach(x => (byProd[x.p] = byProd[x.p] || []).push(...x.rows));
+      Object.entries(byProd).forEach(([p, rows]) => {
+        beginJournal("qc", p, `${rows.length}건 → ${result} · ${rangeSummary(rows)} · ${by}`, null);
+        rows.forEach(r => { journalRowPrev(r, ["qc", "qcBy", "qcDate", "qcNote"]); r.qc = result; r.qcBy = by; r.qcDate = date; r.qcNote = note; });
+        endJournal();
+      });
+      saveData();
+      renderQc();
+      if (result === "부적합" && confirm("부적합 조직 관리대장(QSP-122-F01)에도 접수할까요?")) {
+        const rows = Object.values(byProd).flat();
+        closeModal("qcModal");
+        openQmsModal("nc", { date, prod: Object.keys(byProd).join(", "), tissue: rangeSummary(rows), lot: [...new Set(rows.map(r => r.lot2 || r.lot1 || ""))].join(", "), stage: "입고검사", content: note, judge: by, status: "평가중" });
+      }
+    }
+
+    // =========================================================================
+    // 🗂️ 품질관리 대장 (공통 틀)
+    // =========================================================================
+    const ST = ["접수", "진행중", "완료"];
+    const QMS_REGS = [
+      { k: "req", name: "분배요청서", doc: "QSP-120-F02", no: "ym", fields: [
+        ["no", "접수번호"], ["date", "접수일", "date"], ["org", "요청기관"], ["sales", "영업담당"], ["prod", "제품"], ["spec", "규격"], ["qty", "수량"], ["due", "납기", "date"], ["price", "단가"],
+        ["status", "상태", ["접수", "출하완료", "취소"]], ["note", "비고", "area"]],
+        dueOf: e => e.status === "접수" && e.due ? { d: e.due, what: "납기" } : null },
+      { k: "ret", name: "반환 관리", doc: "QSP-121-F01·F04", no: "RT", fields: [
+        ["no", "접수번호"], ["date", "반환 접수일", "date"], ["org", "반환기관"], ["prod", "제품"], ["tissue", "조직번호"], ["reason", "반환 사유", ["유효기한 임박(6개월 이내)", "사용하지 않음", "포장·라벨 훼손", "보관조건 이탈 의심", "기타"]],
+        ["temp", "운송 용기 내부 온도(℃)"], ["check", "반환검사 결과", ["검사중", "적합", "부적합"]], ["approver", "의료관리자 승인"], ["apDate", "승인일", "date"],
+        ["action", "처리", ["처리 전", "재고 복귀", "부적합 처리", "공급처 반환"]], ["status", "상태", ST], ["note", "비고", "area"]],
+        dueOf: e => e.status !== "완료" && e.date ? { d: qAdd(e.date, 7), what: "반환검사·처리" } : null },
+      { k: "nc", name: "부적합 조직", doc: "QSP-122-F01~F04", no: "NC", fields: [
+        ["no", "접수번호"], ["date", "발견일", "date"], ["prod", "제품"], ["tissue", "조직번호"], ["lot", "제조번호"], ["stage", "발견 단계", ["입고검사", "보관 중", "출고검사", "반환", "부작용", "기타"]],
+        ["content", "부적합 내용", "area"], ["judge", "평가·판정자"], ["action", "처리", ["처리 전", "공급처 반환", "폐기", "기타"]], ["doneDate", "처리일", "date"],
+        ["mfds", "식약처 보고 필요", ["아니오", "예"]], ["mfdsDate", "식약처 보고일", "date"], ["status", "상태", ["접수", "평가중", "처리완료"]], ["note", "비고", "area"]],
+        done: e => e.status === "처리완료",
+        dueOf: e => e.mfds === "예" && !e.mfdsDate ? { d: e.date, what: "식약처 보고 (법 제9조·제10조)" } : null },
+      { k: "ae", name: "부작용", doc: "QSP-124 · 고시 별지5", no: "AE", fields: [
+        ["no", "접수번호"], ["date", "알게 된 날", "date"], ["org", "보고 기관"], ["prod", "제품"], ["tissue", "조직번호"], ["lot", "제조번호"], ["opDate", "이식일", "date"],
+        ["serious", "구분", ["중대한 부작용(7일 보고)", "그 밖의 부작용(연도 종료 후 2개월)"]], ["content", "내용", "area"], ["isolate", "같은 제조번호 재고 출하 보류", ["예", "아니오"]],
+        ["mfdsDate", "식약처 보고일", "date"], ["status", "상태", ST], ["note", "비고", "area"]],
+        dueOf: e => e.mfdsDate || !e.date ? null : /중대/.test(e.serious || "") ? { d: qAdd(e.date, 7), what: "중대 부작용 식약처 보고 (규칙 제18조⑤)" } : { d: `${(qd(e.date) || qToday()).getFullYear() + 1}.02.28`, what: "부작용 연간 보고" },
+        onSave: e => { if (e.isolate === "예" && e.lot) qmsIsolateLot(e.lot, `부작용 조사 중 (${e.no})`); } },
+      { k: "recall", name: "회수", doc: "QSP-121-F02·F03 · 고시 별지1·4", no: "RC", fields: [
+        ["no", "회수번호"], ["date", "회수 결정·통보일", "date"], ["lot", "대상 제조번호(여러 개는 쉼표)"], ["reason", "사유", "area"],
+        ["planDate", "회수·폐기 조치계획서 제출일", "date"], ["endDate", "조치 완료일", "date"], ["reportDate", "종료신고일", "date"], ["status", "상태", ST], ["note", "비고", "area"]],
+        dueOf: e => !e.date || e.status === "완료" ? null : !e.planDate ? { d: qAdd(e.date, 5), what: "조치계획서 제출 (5일)" } : !e.endDate ? { d: qAdd(e.date, 30), what: "회수 조치 완료 (30일)" } : null,
+        extra: e => `<button onclick="qmsTraceLot(${escHtml(JSON.stringify(e.lot || ""))})" class="px-2 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">🔎 출하처</button>` },
+      { k: "complaint", name: "불만사항", doc: "QSP-123-F01~F04", no: "CP", fields: [
+        ["no", "접수번호"], ["date", "접수일", "date"], ["org", "기관"], ["prod", "제품·조직번호"], ["content", "불만 내용", "area"], ["cause", "조사 결과·원인", "area"],
+        ["action", "조치", "area"], ["capa", "CAPA 번호"], ["doneDate", "완료일", "date"], ["status", "상태", ST]],
+        dueOf: e => e.status !== "완료" && e.date ? { d: qAdd(e.date, 30), what: "불만 처리" } : null },
+      { k: "capa", name: "시정·예방조치", doc: "QSP-107-F01", no: "CA", fields: [
+        ["no", "보고서 번호"], ["date", "발생일", "date"], ["src", "출처", ["불만", "일탈", "자율점검", "부적합", "부작용", "기타"]], ["content", "내용", "area"], ["cause", "원인", "area"],
+        ["action", "시정·예방 조치", "area"], ["owner", "담당자"], ["plan", "완료 예정일", "date"], ["doneDate", "완료일", "date"], ["approver", "조직은행장 승인"], ["status", "상태", ST]],
+        dueOf: e => e.status !== "완료" && e.plan ? { d: e.plan, what: "CAPA 완료 예정" } : null },
+      { k: "dev", name: "일탈", doc: "QSP-127-F01·F02 · QSP-113-F01", no: "DV", fields: [
+        ["no", "번호"], ["date", "발생일", "date"], ["kind", "구분", ["보관 온도", "보관 습도", "운송", "장비", "기타"]], ["content", "내용", "area"], ["impact", "조직 영향 평가", "area"],
+        ["action", "조치", "area"], ["capa", "CAPA 번호"], ["approver", "의료관리자 확인"], ["status", "상태", ST]],
+        dueOf: e => e.status !== "완료" && e.date ? { d: qAdd(e.date, 14), what: "일탈 처리" } : null },
+      { k: "change", name: "변경관리", doc: "QSP-125-F01·F02", no: "CH", fields: [
+        ["no", "번호"], ["date", "요청일", "date"], ["target", "변경 대상"], ["content", "변경 내용", "area"], ["reason", "사유", "area"], ["reviewer", "검토자"],
+        ["apDate", "승인일", "date"], ["effDate", "시행일", "date"], ["status", "상태", ST]] },
+      { k: "env", name: "온·습도 점검", doc: "QSP-115-F03", fields: [
+        ["date", "일자", "date"], ["time", "시간"], ["room", "장소", ["조직보관실", "문서보관실"]], ["temp", "온도(℃)"], ["hum", "습도(%RH)"], ["by", "점검자"], ["note", "비고", "area"]],
+        flag: e => { const t = parseFloat(e.temp), h = parseFloat(e.hum);
+          if (!isNaN(t) && (t < 1 || t > 30)) return "보관조건 이탈 (1~30℃) → 일탈";
+          if (!isNaN(t) && (t <= 5 || t >= 28)) return "경고기준 (5℃ 이하·28℃ 이상)";
+          if (!isNaN(h) && h > 75) return "습도 75% 초과 → 일탈 검토";
+          if (!isNaN(h) && h > 65) return "습도 65% 초과";
+          return ""; } },
+      { k: "clean", name: "청소·방충방서 점검", doc: "QSP-117-F01", fields: [
+        ["date", "일자", "date"], ["area", "구역"], ["clean", "청소 상태", ["양호", "불량"]], ["trap", "포충기 포획 수"], ["pest", "방충·방서 이상", ["없음", "있음"]], ["by", "점검자"], ["note", "비고", "area"]],
+        flag: e => e.clean === "불량" || e.pest === "있음" ? "이상 있음" : "" },
+      { k: "equip", name: "장비·검교정", doc: "QSP-115-F01·F02 · QSP-116-F01", fields: [
+        ["name", "장비명"], ["mgmt", "관리번호"], ["loc", "위치"], ["date", "최근 교정·점검일", "date"], ["cycle", "주기(개월)"], ["agency", "교정기관"], ["cert", "성적서 번호"],
+        ["repair", "정비 이력", "area"], ["note", "비고", "area"]],
+        dueOf: e => e.date && +e.cycle ? { d: qAddMonths(e.date, +e.cycle), what: "다음 교정·점검" } : null },
+      { k: "edu", name: "교육훈련", doc: "QSP-105-F01~F05", fields: [
+        ["plan", "계획일", "date"], ["date", "실시일", "date"], ["title", "교육명"], ["kind", "구분", ["정기", "신규", "수시", "외부"]], ["who", "대상자"], ["teacher", "강사"], ["hours", "시간"],
+        ["result", "평가 결과"], ["status", "상태", ["계획", "완료"]], ["note", "비고", "area"]],
+        dueOf: e => e.status !== "완료" && e.plan ? { d: e.plan, what: "교육 실시" } : null },
+      { k: "health", name: "건강검진", doc: "QSP-108-F01", fields: [
+        ["name", "성명"], ["job", "담당 업무"], ["date", "검진일", "date"], ["next", "다음 검진 예정일", "date"], ["result", "결과"], ["note", "비고", "area"]],
+        dueOf: e => e.next ? { d: e.next, what: "건강검진" } : e.date ? { d: qAddMonths(e.date, 12), what: "건강검진 (1년)" } : null },
+      { k: "audit", name: "자율점검", doc: "QSP-106-F01~F03", fields: [
+        ["plan", "계획일", "date"], ["date", "실시일", "date"], ["by", "점검자"], ["scope", "점검 범위", "area"], ["finding", "지적 사항", "area"], ["capa", "CAPA 번호"], ["status", "상태", ["계획", "완료"]]],
+        dueOf: e => e.status !== "완료" && e.plan ? { d: e.plan, what: "자율점검" } : null },
+      { k: "doc", name: "문서 제·개정", doc: "QSP-103-F01·F03", fields: [
+        ["docNo", "문서번호"], ["title", "문서명"], ["rev", "개정번호"], ["date", "제·개정일", "date"], ["reason", "사유", "area"], ["writer", "작성"], ["reviewer", "검토"], ["approver", "승인"]] },
+      { k: "supplier", name: "공급처·수입승인", doc: "QSP-109-F01 · QSP-110-F01", fields: [
+        ["name", "공급처(제조원)"], ["country", "국가"], ["item", "품목"], ["permit", "수입승인 번호"], ["permitDate", "수입승인일", "date"], ["changes", "변경 이력", "area"],
+        ["date", "최근 평가일", "date"], ["result", "평가 결과", ["적합", "조건부", "부적합"]], ["next", "다음 평가일", "date"], ["note", "비고", "area"]],
+        dueOf: e => e.next ? { d: e.next, what: "공급처 재평가" } : e.date ? { d: qAddMonths(e.date, 12), what: "공급처 재평가 (1년)" } : null },
+      { k: "stocktake", name: "재고 실사 기록", doc: "QSP-113", fields: [
+        ["date", "실사일", "date"], ["by", "실사자"], ["scope", "범위"], ["sys", "시스템 재고"], ["found", "실물 확인"], ["missing", "실물 없음", "area"], ["extra", "시스템에 없음", "area"], ["note", "조치·비고", "area"]] },
+    ];
+    const QMS_LS = "UAN_QMS";
+    let qmsData = (() => { try { return JSON.parse(localStorage.getItem(QMS_LS)) || {}; } catch (e) { return {}; } })();
+    let qmsSyncOn = false;
+    const qmsUi = { reg: "req", edit: null };
+    const qmsReg = k => QMS_REGS.find(r => r.k === k);
+    const qmsDone = (reg, e) => reg.done ? reg.done(e) : /완료|취소|출하완료/.test(e.status || "");
+
+    function qmsStartSync() {
+      if (qmsSyncOn || !rtdb || !dbm) return;
+      qmsSyncOn = true;
+      dbm.onValue(dbm.ref(rtdb, "tissueBank/qms"), snap => {
+        qmsData = snap.val() || {};
+        try { localStorage.setItem(QMS_LS, JSON.stringify(qmsData)); } catch (e) {}
+        qmsRefreshBadge();
+        if (isQmsOpen() && !qmsUi.edit) renderQms();
+      }, e => { console.error(e); qmsSyncOn = false; });
+    }
+    setInterval(() => { if (!qmsSyncOn && rtdb) qmsStartSync(); if (!ktssSyncOn && rtdb) ktssStartSync(); }, 1500);
+    function isQmsOpen() { const m = document.getElementById("qmsModal"); return !!m && !m.classList.contains("hidden"); }
+    function qmsEntries(k) { return Object.values(qmsData[k] || {}).filter(Boolean); }
+    function qmsWrite(k, e) {
+      qmsData[k] = qmsData[k] || {};
+      if (e === null) return;
+      qmsData[k][e.id] = e;
+      try { localStorage.setItem(QMS_LS, JSON.stringify(qmsData)); } catch (x) {}
+      if (rtdb && dbm) dbm.update(dbm.ref(rtdb, "tissueBank/qms/" + k), { [e.id]: JSON.parse(JSON.stringify(e)) }).catch(x => { console.error(x); alert("대장 저장 실패: " + (x.code || x.message)); });
+    }
+    function qmsRemove(k, id) {
+      if (qmsData[k]) delete qmsData[k][id];
+      try { localStorage.setItem(QMS_LS, JSON.stringify(qmsData)); } catch (x) {}
+      if (rtdb && dbm) dbm.update(dbm.ref(rtdb, "tissueBank/qms/" + k), { [id]: null }).catch(x => console.error(x));
+    }
+    function qmsNextNo(reg, date) {
+      const d = qd(date) || qToday();
+      const yy = String(d.getFullYear()).slice(2), mm = String(d.getMonth() + 1).padStart(2, "0");
+      const pre = reg.no === "ym" ? `${yy}${mm}-` : `${reg.no}${yy}-`;
+      const used = qmsEntries(reg.k).map(e => String(e.no || "")).filter(n => n.startsWith(pre)).map(n => parseInt(n.slice(pre.length), 10) || 0);
+      return pre + String((used.length ? Math.max(...used) : 0) + 1).padStart(3, "0");
+    }
+
+    function openQmsModal(k, prefill) {
+      qmsStartSync();
+      if (k) qmsUi.reg = k;
+      qmsUi.edit = prefill ? { ...prefill, _new: true } : null;
+      openModal("qmsModal");
+      renderQms();
+    }
+    function qmsSetReg(k) { if (qmsUi.edit && !confirm("작성 중인 내용이 있습니다. 버리고 다른 대장을 열까요?")) return; qmsUi.reg = k; qmsUi.edit = null; renderQms(); }
+    function qmsNew() { qmsUi.edit = { _new: true, date: todayDot() }; renderQms(); }
+    function qmsEdit(id) { const e = (qmsData[qmsUi.reg] || {})[id]; if (e) { qmsUi.edit = { ...e }; renderQms(); } }
+    function qmsCancelEdit() { qmsUi.edit = null; renderQms(); }
+    function qmsDelete(id) {
+      const reg = qmsReg(qmsUi.reg), e = (qmsData[reg.k] || {})[id];
+      if (!e || !confirm(`${reg.name}: ${e.no || e.date || ""} 기록을 지울까요?`)) return;
+      qmsRemove(reg.k, id);
+      qmsAudit("대장 삭제", reg.name, `${e.no || ""} ${e.date || ""}`);
+      renderQms(); qmsRefreshBadge();
+    }
+    function qmsSave() {
+      const reg = qmsReg(qmsUi.reg);
+      const e = { ...qmsUi.edit };
+      const isNew = !!e._new; delete e._new;
+      reg.fields.forEach(([f, , t]) => {
+        const el = document.getElementById("qf_" + f);
+        if (!el) return;
+        let v = el.value.trim();
+        if (t === "date") v = normDate(v);
+        e[f] = v;
+      });
+      if (!e.id) e.id = newId("q");
+      if (reg.no && !e.no) e.no = qmsNextNo(reg, e.date);
+      e.by_ = e.by_ || currentUserName(); e.at_ = e.at_ || Date.now(); e.upBy = currentUserName(); e.upAt = Date.now();
+      qmsWrite(reg.k, e);
+      qmsAudit(isNew ? "대장 등록" : "대장 수정", reg.name, `${e.no || ""} ${e.date || ""} ${e.content || e.title || e.name || ""}`.trim());
+      if (reg.onSave) reg.onSave(e);
+      qmsUi.edit = null;
+      renderQms(); qmsRefreshBadge();
+    }
+    function qmsExport() {
+      const reg = qmsReg(qmsUi.reg);
+      const rows = qmsSorted(reg).map(e => {
+        const o = {};
+        reg.fields.forEach(([f, label]) => { o[label] = e[f] || ""; });
+        const due = reg.dueOf && !qmsDone(reg, e) ? reg.dueOf(e) : null;
+        if (reg.dueOf) o["기한"] = due ? `${due.what} ${due.d}` : "";
+        if (reg.flag) o["확인"] = reg.flag(e);
+        o["작성자"] = e.by_ || "";
+        return o;
+      });
+      const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{}]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, reg.name.slice(0, 30));
+      XLSX.writeFile(wb, `${reg.doc.split(/[ ·]/)[0]}_${reg.name}_${todayDot().replace(/\./g, "")}.xlsx`);
+    }
+    function qmsSorted(reg) {
+      return qmsEntries(reg.k).sort((a, b) => normDate(b.date || b.plan || "").localeCompare(normDate(a.date || a.plan || "")) || (b.at_ || 0) - (a.at_ || 0));
+    }
+
+    function renderQms() {
+      const reg = qmsReg(qmsUi.reg);
+      const all = QMS_REGS.map(r => {
+        const open = qmsEntries(r.k).filter(e => r.dueOf && !qmsDone(r, e) && r.dueOf(e) && qDays(r.dueOf(e).d) <= 14).length;
+        return `<button onclick="qmsSetReg('${r.k}')" class="px-2.5 py-1 rounded font-semibold ${r.k === reg.k ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}">${escHtml(r.name)}${open ? ` <span style="background:#e11d48;color:#fff;border-radius:9999px;padding:0 6px;margin-left:2px">${open}</span>` : ""}</button>`;
+      }).join("");
+      document.getElementById("qms_regs").innerHTML = all;
+      document.getElementById("qms_title").innerHTML = `<b class="text-slate-800 text-base">${escHtml(reg.name)}</b> <span class="text-slate-500">${escHtml(reg.doc)}</span>`;
+
+      // 입력 폼
+      const ed = qmsUi.edit;
+      let form = "";
+      if (ed) {
+        form = `<div class="border rounded-lg p-3 bg-indigo-50 border-indigo-300 mb-3">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">
+          ${reg.fields.map(([f, label, t]) => {
+            const v = escHtml(ed[f] ?? "");
+            const wide = t === "area" ? "grid-column:1/-1;" : "";
+            let input;
+            if (Array.isArray(t)) input = `<select id="qf_${f}" class="border rounded px-2 py-1 w-full">${["", ...t].map(o => `<option ${String(ed[f] ?? "") === o ? "selected" : ""}>${escHtml(o)}</option>`).join("")}</select>`;
+            else if (t === "area") input = `<textarea id="qf_${f}" rows="2" class="border rounded px-2 py-1 w-full">${v}</textarea>`;
+            else input = `<input id="qf_${f}" type="text" value="${v}" ${t === "date" ? 'placeholder="2026.12.14"' : ""} ${f === "no" && reg.no ? 'placeholder="저장할 때 자동 부여"' : ""} class="border rounded px-2 py-1 w-full ${t === "date" ? "font-mono" : ""}">`;
+            return `<label style="${wide}display:block"><span class="text-slate-600 font-semibold">${escHtml(label)}</span>${input}</label>`;
+          }).join("")}
+          </div>
+          <div class="flex justify-end gap-2 mt-2">
+            <button onclick="qmsCancelEdit()" class="px-3 py-1.5 bg-white border border-slate-300 rounded">취소</button>
+            <button onclick="qmsSave()" class="px-4 py-1.5 bg-indigo-600 text-white rounded font-bold">저장</button>
+          </div></div>`;
+      }
+      document.getElementById("qms_form").innerHTML = form;
+
+      // 목록
+      const showF = reg.fields.filter(([, , t]) => t !== "area").slice(0, 8);
+      const list = qmsSorted(reg);
+      document.getElementById("qms_list").innerHTML = list.length ? `<table class="w-full"><thead class="bg-slate-100" style="position:sticky;top:0"><tr class="text-slate-600">
+          ${showF.map(([, l]) => `<th class="p-1.5 text-left">${escHtml(l)}</th>`).join("")}
+          ${reg.dueOf ? `<th class="p-1.5 text-left">기한</th>` : ""}${reg.flag ? `<th class="p-1.5 text-left">확인</th>` : ""}<th class="p-1.5"></th></tr></thead><tbody>
+        ${list.map(e => {
+          const due = reg.dueOf && !qmsDone(reg, e) ? reg.dueOf(e) : null;
+          const n = due ? qDays(due.d) : null;
+          const flag = reg.flag ? reg.flag(e) : "";
+          return `<tr class="border-t ${flag ? "bg-amber-50" : ""}">
+            ${showF.map(([f]) => `<td class="p-1.5">${escHtml(e[f] || "")}</td>`).join("")}
+            ${reg.dueOf ? `<td class="p-1.5 ${n != null && n < 0 ? "text-rose-700 font-bold" : n != null && n <= 7 ? "text-amber-800 font-bold" : "text-slate-600"}">${due ? `${escHtml(due.what)}<br>${escHtml(due.d)} (${qDday(n)})` : qmsDone(reg, e) ? "완료" : ""}</td>` : ""}
+            ${reg.flag ? `<td class="p-1.5 text-rose-700 font-bold">${escHtml(flag)}</td>` : ""}
+            <td class="p-1.5 whitespace-nowrap text-right">${reg.extra ? reg.extra(e) : ""}
+              <button onclick="qmsEdit('${e.id}')" class="px-2 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">수정</button>
+              <button onclick="qmsDelete('${e.id}')" class="admin-only px-2 py-1 bg-rose-50 text-rose-700 border border-rose-300 rounded font-bold">삭제</button></td></tr>`;
+        }).join("")}</tbody></table>` : `<div class="p-3 text-slate-500">기록이 없습니다. [+ 새 기록]으로 추가하세요.</div>`;
+    }
+
+    // 같은 제조번호의 남은 재고를 출하 보류(검역)로
+    function qmsIsolateLot(lot, why) {
+      const lots = String(lot).split(/[,\s]+/).filter(Boolean);
+      const hit = qAllRows().filter(({ r }) => !isShipped(r) && lots.includes(String(r.lot2 || r.lot1 || "")) && r.qc !== "부적합");
+      if (!hit.length) return alert(`제조번호 ${lots.join(", ")} 의 남은 재고가 없습니다.`);
+      const byProd = {};
+      hit.forEach(({ p, r }) => (byProd[p] = byProd[p] || []).push(r));
+      Object.entries(byProd).forEach(([p, rows]) => {
+        beginJournal("qc", p, `${rows.length}건 → 출하 보류(검역) · ${why}`, null);
+        rows.forEach(r => { journalRowPrev(r, ["qc", "qcBy", "qcDate", "qcNote"]); r.qc = "검역"; r.qcBy = currentUserName(); r.qcDate = todayDot(); r.qcNote = why; });
+        endJournal();
+      });
+      saveData();
+      alert(`제조번호 ${lots.join(", ")} 의 남은 재고 ${hit.length}건을 출하 보류(검역대기)로 바꿨습니다.\n조사 후 [🩺 품질 판정]에서 적합/부적합으로 판정해 주세요.`);
+    }
+
+    // =========================================================================
+    // 🔎 제조번호(Lot) 추적 — 회수·부작용 때 모든 출하처·이식자 (규칙 제18조③)
+    // =========================================================================
+    function qmsTraceLot(lot) {
+      const g = document.getElementById("trace_lot");
+      openModal("traceModal");
+      if (lot != null) g.value = lot;
+      runTrace();
+    }
+    function traceRows() {
+      const q = document.getElementById("trace_lot").value.split(/[,\s]+/).map(s => s.trim()).filter(Boolean);
+      if (!q.length) return [];
+      return qAllRows().filter(({ r }) => q.some(x => [r.lot2, r.lot1, r.udi].some(v => String(v || "").includes(x))))
+        .sort((a, b) => normDate(a.r.outDate).localeCompare(normDate(b.r.outDate)));
+    }
+    function runTrace() {
+      const rows = traceRows();
+      const shipped = rows.filter(x => isShipped(x.r)), stock = rows.filter(x => !isShipped(x.r));
+      const orgs = [...new Set(shipped.map(x => ktssClientName(x.r)))];
+      document.getElementById("trace_out").innerHTML = rows.length ? `
+        <div class="mb-2"><b>출하 ${shipped.length}건 · ${orgs.length}곳</b> · 남은 재고 ${stock.length}건 ${stock.length ? `<button onclick="qmsIsolateLot(document.getElementById('trace_lot').value,'회수·조사 대상')" class="ml-2 px-2 py-1 bg-rose-50 text-rose-700 border border-rose-300 rounded font-bold">남은 재고 출하 보류</button>` : ""}</div>
+        <div class="mb-2 text-slate-600">출하처: ${orgs.map(escHtml).join(", ") || "-"}</div>
+        <table class="w-full"><thead class="bg-slate-100"><tr class="text-slate-600"><th class="p-1.5 text-left">제품</th><th class="p-1.5 text-left">조직번호</th><th class="p-1.5 text-left">제조번호</th><th class="p-1.5 text-left">출하일</th><th class="p-1.5 text-left">거래처</th><th class="p-1.5 text-left">이식자</th><th class="p-1.5 text-left">상태</th></tr></thead><tbody>
+        ${rows.map(({ p, r }) => `<tr class="border-t"><td class="p-1.5">${escHtml(p)}</td><td class="p-1.5 font-mono">${escHtml(qSn(r))}</td><td class="p-1.5 font-mono">${escHtml(r.lot2 || r.lot1 || "")}</td><td class="p-1.5 font-mono">${escHtml(r.outDate || "")}</td><td class="p-1.5">${escHtml(r.client || "")}</td><td class="p-1.5">${escHtml(r.recipient || "")}</td><td class="p-1.5">${isShipped(r) ? "출하" : "재고 · " + escHtml(qcText(r))}</td></tr>`).join("")}
+        </tbody></table>` : `<div class="p-3 text-slate-500">일치하는 조직이 없습니다.</div>`;
+    }
+    function exportTrace() {
+      const rows = traceRows().map(({ p, r }) => ({ "제품": p, "조직번호": qSn(r), "제조번호": r.lot2 || r.lot1 || "", "표준코드": r.udi || "", "출하일": r.outDate || "", "거래처": r.client || "", "이식자": r.recipient || "", "상태": isShipped(r) ? "출하" : "재고" }));
+      if (!rows.length) return alert("내보낼 내용이 없습니다.");
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Lot추적");
+      XLSX.writeFile(wb, `제조번호추적_${todayDot().replace(/\./g, "")}.xlsx`);
+    }
+
+    // =========================================================================
+    // 📦 재고 실사 — 조직번호·바코드를 스캔/붙여넣기 해서 시스템 재고와 대조
+    // =========================================================================
+    function parseScanToken(t) {
+      t = String(t).trim();
+      const m = t.match(/\(21\)([^()]+)/) || t.match(/^01\d{14}10[^\x1d]+?\x1d?21(.+)$/);
+      return (m ? m[1] : t).trim();
+    }
+    function runStocktake(save) {
+      const scope = document.getElementById("st_scope").value;
+      const prods = scope === "all" ? Object.keys(appData) : [currentProduct];
+      const stock = prods.flatMap(p => (appData[p] || []).filter(r => !isShipped(r)).map(r => ({ p, r })));
+      const scanned = [...new Set(document.getElementById("st_input").value.split(/[\n,\t]+/).map(parseScanToken).filter(Boolean))];
+      const key = s => String(s).toUpperCase();
+      const scanSet = new Set(scanned.map(key));
+      const bySn = new Map(stock.map(x => [key(qSn(x.r)), x]));
+      const missing = stock.filter(x => !scanSet.has(key(qSn(x.r))));
+      const extra = scanned.filter(s => !bySn.has(key(s)));
+      const extraInfo = extra.map(s => {
+        const hit = qAllRows().find(({ r }) => key(qSn(r)) === key(s));
+        return hit ? `${s} (이미 출하: ${hit.r.client || ""} ${hit.r.outDate || ""})` : `${s} (시스템에 없음)`;
+      });
+      document.getElementById("st_out").innerHTML = `
+        <div class="flex flex-wrap gap-3 mb-2"><b>시스템 재고 ${stock.length}건</b><b class="text-emerald-700">일치 ${stock.length - missing.length}건</b>
+        <b class="${missing.length ? "text-rose-700" : ""}">실물 없음 ${missing.length}건</b><b class="${extra.length ? "text-rose-700" : ""}">시스템과 다름 ${extra.length}건</b></div>
+        ${missing.length ? `<div class="mb-2"><b>실물 없음 (시스템에는 재고):</b><div class="font-mono text-slate-700">${missing.map(x => escHtml(`${x.p} ${qSn(x.r)}`)).join(" · ")}</div></div>` : ""}
+        ${extra.length ? `<div class="mb-2"><b>시스템과 다름:</b><div class="font-mono text-slate-700">${extraInfo.map(escHtml).join(" · ")}</div></div>` : ""}`;
+      if (save) {
+        if (!scanned.length) return alert("스캔한 번호가 없습니다.");
+        const e = { id: newId("q"), date: todayDot(), by: currentUserName(), scope: scope === "all" ? "모든 제품" : currentProduct, sys: String(stock.length), found: String(stock.length - missing.length),
+          missing: missing.map(x => `${x.p} ${qSn(x.r)}`).join(", "), extra: extraInfo.join(", "), note: "", by_: currentUserName(), at_: Date.now() };
+        qmsWrite("stocktake", e);
+        qmsAudit("재고 실사", "재고 실사 기록", `시스템 ${e.sys} · 일치 ${e.found} · 실물 없음 ${missing.length} · 다름 ${extra.length}`);
+        alert("재고 실사 결과를 '재고 실사 기록' 대장에 저장했습니다.");
+      }
+    }
+
+    // =========================================================================
+    // 📈 조직의 기증·관리 및 이식 보고서 집계 (규칙 제18조① · 별지 제8호)
+    // =========================================================================
+    function reportPeriod() {
+      const yEl = document.getElementById("rp_year");
+      if (!yEl.value) yEl.value = qToday().getFullYear();
+      const y = +yEl.value || qToday().getFullYear();
+      const h = document.getElementById("rp_half").value;
+      return h === "1" ? [`${y}.01.01`, `${y}.06.30`] : h === "2" ? [`${y}.07.01`, `${y}.12.31`] : [`${y}.01.01`, `${y}.12.31`];
+    }
+    function buildReport() {
+      const [from, to] = reportPeriod();
+      const inP = d => { const n = normDate(d); return n && n >= from && n <= to; };
+      const out = Object.keys(appData).map(p => {
+        const list = appData[p] || [];
+        const inN = list.filter(r => inP(r.inDate)).length;
+        const sh = list.filter(r => isShipped(r) && inP(r.outDate));
+        const endStock = list.filter(r => normDate(r.inDate) && normDate(r.inDate) <= to && !(isShipped(r) && normDate(r.outDate) <= to)).length;
+        const nc = qmsEntries("nc").filter(e => inP(e.date) && String(e.prod || "").includes(p)).length;
+        return { "제품": p, "입고": inN, "분배(전체)": sh.length, "분배(샘플)": sh.filter(r => r.sample).length,
+          "이식결과 회수": sh.filter(isReturned).length, "이식결과 미회수": sh.filter(r => !isReturned(r) && !r.returnDate).length,
+          "반품": list.filter(r => inP(r.returnDate)).length, "부적합 접수": nc, "기간 말 재고": endStock,
+          "분배처 수": new Set(sh.map(ktssClientName)).size };
+      });
+      return { from, to, rows: out };
+    }
+    function renderReport() {
+      const { from, to, rows } = buildReport();
+      const cols = rows.length ? Object.keys(rows[0]) : [];
+      const sum = k => rows.reduce((a, r) => a + (typeof r[k] === "number" ? r[k] : 0), 0);
+      document.getElementById("rp_out").innerHTML = `<div class="mb-2 text-slate-600">집계 기간 ${from} ~ ${to} · 사이트에 등록된 시트 기준 (사이트 사용 전 출하분은 '과거 출하 이력 가져오기'로 넣어야 포함됩니다)</div>
+        <table class="w-full"><thead class="bg-slate-100"><tr class="text-slate-600">${cols.map(c => `<th class="p-1.5 ${c === "제품" ? "text-left" : "text-right"}">${c}</th>`).join("")}</tr></thead><tbody>
+        ${rows.map(r => `<tr class="border-t">${cols.map(c => `<td class="p-1.5 ${c === "제품" ? "" : "text-right font-mono"}">${escHtml(r[c])}</td>`).join("")}</tr>`).join("")}
+        <tr class="border-t font-bold bg-slate-50">${cols.map(c => `<td class="p-1.5 ${c === "제품" ? "" : "text-right font-mono"}">${c === "제품" ? "합계" : c === "분배처 수" ? "" : sum(c)}</td>`).join("")}</tr></tbody></table>
+        <div class="mt-2 text-slate-500">제출 기한: 연간 보고는 해당 연도 종료 후 2개월 이내(규칙 제18조①). 반기 보고로 바뀌는 개정안(2026.8 입법예고)에 대비해 상·하반기 집계도 고를 수 있습니다.</div>`;
+    }
+    function exportReport() {
+      const { from, to, rows } = buildReport();
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "제품별 집계");
+      const detail = qAllRows().filter(({ r }) => isShipped(r) && normDate(r.outDate) >= from && normDate(r.outDate) <= to)
+        .map(({ p, r }) => ({ "제품": p, "조직번호": qSn(r), "표준코드": r.udi || "", "제조번호": r.lot2 || r.lot1 || "", "출하일": r.outDate, "분배처": r.client, "샘플": r.sample || "", "이식자": r.recipient || "", "결과기록서 회수": isReturned(r) ? "회수" : "" }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detail.length ? detail : [{}]), "분배 상세");
+      XLSX.writeFile(wb, `조직의기증관리및이식보고_집계_${from.replace(/\./g, "")}-${to.replace(/\./g, "")}.xlsx`);
+    }
+
+    // =========================================================================
+    // 📋 오늘 할 일 (대시보드)
+    // =========================================================================
+    function qmsTodo() {
+      const rows = qAllRows();
+      const quarantine = rows.filter(({ r }) => r.qc === "검역" && !isShipped(r));
+      const stock = rows.filter(({ r }) => !isShipped(r) && r.qc !== "부적합");
+      const expired = stock.filter(({ r }) => { const n = qDays(r.exp); return n != null && n < 0; });
+      const exp1 = stock.filter(({ r }) => { const n = qDays(r.exp); return n != null && n >= 0 && n < 31; });
+      const exp6 = stock.filter(({ r }) => { const n = qDays(r.exp); return n != null && n >= 31 && n <= 183; });
+      const pendRet = rows.filter(({ r }) => isShipped(r) && !isReturned(r) && !r.returnDate && qd(r.outDate));
+      const overdue = pendRet.filter(({ r }) => qDays(qAddMonths(r.outDate, 1)) < 0);
+      const regDue = [];
+      QMS_REGS.forEach(reg => { if (reg.dueOf) qmsEntries(reg.k).forEach(e => { if (qmsDone(reg, e)) return; const d = reg.dueOf(e); if (!d) return; const n = qDays(d.d); if (n != null && n <= 14) regDue.push({ reg, e, d, n }); }); });
+      regDue.sort((a, b) => a.n - b.n);
+      const envBad = qmsEntries("env").filter(e => qDays(e.date) >= -7 && QMS_REGS.find(r => r.k === "env").flag(e));
+      return { quarantine, expired, exp1, exp6, pendRet, overdue, regDue, envBad };
+    }
+    function qmsRefreshBadge() {
+      const b = document.getElementById("todoBadge");
+      if (!b) return;
+      try {
+        const t = qmsTodo();
+        const n = t.quarantine.length + t.expired.length + t.overdue.length + t.regDue.filter(x => x.n < 0).length;
+        b.textContent = n ? String(n) : "";
+        b.style.display = n ? "" : "none";
+      } catch (e) { console.warn(e); }
+    }
+    function groupBy(list, keyFn) { const m = new Map(); list.forEach(x => { const k = keyFn(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return [...m.entries()]; }
+    function openTodo() { qmsStartSync(); openModal("todoModal"); renderTodo(); }
+    function renderTodo() {
+      const t = qmsTodo();
+      const card = (title, n, color, body, btn) => `<div class="border rounded-lg p-3 bg-white">
+        <div class="flex justify-between items-center mb-1"><b class="text-slate-800">${title}</b><span style="font-size:18px;font-weight:800;color:${n ? color : "#94a3b8"}">${n}</span></div>
+        ${body ? `<div class="text-slate-600" style="max-height:150px;overflow-y:auto">${body}</div>` : ""}${btn ? `<div class="mt-2">${btn}</div>` : ""}</div>`;
+      const lotLines = list => groupBy(list, ({ p, r }) => `${p}|${r.lot2 || r.lot1 || ""}|${r.exp || ""}`)
+        .map(([k, xs]) => { const [p, lot, exp] = k.split("|"); return `<div>· ${escHtml(p)} ${escHtml(lot)} · 유효기간 ${escHtml(exp)} (${qDday(qDays(exp))}) · ${xs.length}건</div>`; }).join("");
+      const retByOrg = groupBy(t.pendRet, ({ r }) => ktssClientName(r) || "(거래처 없음)")
+        .map(([org, xs]) => ({ org, n: xs.length, over: xs.filter(({ r }) => qDays(qAddMonths(r.outDate, 1)) < 0).length, oldest: xs.map(({ r }) => normDate(r.outDate)).sort()[0] }))
+        .sort((a, b) => b.over - a.over || a.oldest.localeCompare(b.oldest));
+      const btn = (label, on) => `<button onclick="${on}" class="px-2.5 py-1 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">${label}</button>`;
+      document.getElementById("todo_out").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">
+        ${card("🩺 검역대기 (판정 필요)", t.quarantine.length, "#b45309", groupBy(t.quarantine, ({ p, r }) => `${p} · 입고 ${normDate(r.inDate)} · ${r.lot2 || r.lot1 || ""}`).map(([k, xs]) => `<div>· ${escHtml(k)} · ${xs.length}건</div>`).join(""), btn("판정하기", "closeModal('todoModal');openQcModal()"))}
+        ${card("⛔ 유효기간 지난 재고", t.expired.length, "#be123c", lotLines(t.expired), t.expired.length ? btn("부적합 대장 접수", "closeModal('todoModal');openQmsModal('nc',{date:todayDot(),stage:'보관 중',content:'유효기간 경과'})") : "")}
+        ${card("⏰ 유효기간 1개월 미만", t.exp1.length, "#c2410c", lotLines(t.exp1))}
+        ${card("📅 유효기간 6개월 이내 (반환 검토)", t.exp6.length, "#a16207", lotLines(t.exp6))}
+        ${card("📄 이식결과기록서 기한 지남 (출하 후 1개월)", t.overdue.length, "#be123c",
+          retByOrg.filter(x => x.over).map(x => `<div>· ${escHtml(x.org)} — 지남 ${x.over}건 / 미회수 ${x.n}건 (가장 오래된 출하 ${escHtml(x.oldest)})</div>`).join(""),
+          retByOrg.length ? btn("병원별 미회수 목록 복사", "copyPendingRet()") : "")}
+        ${card("📄 이식결과기록서 미회수 (전체)", t.pendRet.length, "#475569", retByOrg.map(x => `<div>· ${escHtml(x.org)} ${x.n}건</div>`).join(""))}
+        ${card("🗂️ 품질 대장 기한 (14일 이내·지남)", t.regDue.length, "#be123c", t.regDue.map(x => `<div style="cursor:pointer" onclick="closeModal('todoModal');openQmsModal('${x.reg.k}')">· <b>${escHtml(x.reg.name)}</b> ${escHtml(x.e.no || x.e.name || x.e.title || "")} — ${escHtml(x.d.what)} ${escHtml(x.d.d)} <b style="color:${x.n < 0 ? "#be123c" : "#92400e"}">${qDday(x.n)}</b></div>`).join(""), btn("품질관리 대장 열기", "closeModal('todoModal');openQmsModal()"))}
+        ${card("🌡️ 최근 7일 온·습도 경고", t.envBad.length, "#be123c", t.envBad.map(e => `<div>· ${escHtml(e.date)} ${escHtml(e.room || "")} ${escHtml(e.temp || "")}℃ ${escHtml(e.hum || "")}% — ${escHtml(QMS_REGS.find(r => r.k === "env").flag(e))}</div>`).join(""), btn("온·습도 기록", "closeModal('todoModal');openQmsModal('env')"))}
+      </div>`;
+      qmsRefreshBadge();
+    }
+    function copyPendingRet() {
+      const t = qmsTodo();
+      const text = groupBy(t.pendRet, ({ r }) => ktssClientName(r) || "(거래처 없음)").map(([org, xs]) =>
+        `[${org}] ${xs.length}건\n` + xs.map(({ p, r }) => `  ${normDate(r.outDate)} ${p} ${qSn(r)} (기한 ${qAddMonths(r.outDate, 1)})`).join("\n")).join("\n\n");
+      copyText(text, "병원별 미회수 목록을 복사했습니다");
+    }
+
+    // =========================================================================
+    // 💾 감사 기록(작업 이력 60건 제한 없이) · 전체 백업
+    // =========================================================================
+    function qmsAudit(type, prod, summary) {
+      const e = { id: newId("a"), at: Date.now(), by: currentUserName(), type, prod: prod || "", summary: String(summary || "").slice(0, 300) };
+      try { const a = JSON.parse(localStorage.getItem("UAN_AUDIT_LOCAL") || "[]"); a.push(e); localStorage.setItem("UAN_AUDIT_LOCAL", JSON.stringify(a.slice(-500))); } catch (x) {}
+      if (rtdb && dbm) dbm.update(dbm.ref(rtdb, "tissueBank/audit"), { [e.id]: e }).catch(x => console.warn("감사 기록 저장 실패", x));
+    }
+    async function loadAudit() {
+      if (rtdb && dbm) { try { const s = await dbm.get(dbm.ref(rtdb, "tissueBank/audit")); return Object.values(s.val() || {}); } catch (e) { console.error(e); } }
+      try { return JSON.parse(localStorage.getItem("UAN_AUDIT_LOCAL") || "[]"); } catch (e) { return []; }
+    }
+    async function exportAudit() {
+      const list = (await loadAudit()).sort((a, b) => a.at - b.at).map(e => ({ "일시": new Date(e.at).toLocaleString("ko-KR"), "작업자": e.by, "작업": e.type, "제품·대장": e.prod, "내용": e.summary }));
+      if (!list.length) return alert("아직 감사 기록이 없습니다. (이 기능을 넣은 뒤의 작업부터 기록됩니다)");
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(list), "감사기록");
+      XLSX.writeFile(wb, `조직은행_감사기록_${todayDot().replace(/\./g, "")}.xlsx`);
+    }
+    async function downloadBackup() {
+      const data = { savedAt: new Date().toISOString(), by: currentUserName(), appData, productMeta, ledger: ledgerData, journal, qms: qmsData, ktssClients, audit: await loadAudit() };
+      const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+      await downloadBlob(blob, `조직은행_전체백업_${todayDot().replace(/\./g, "")}.json`);
+      qmsAudit("전체 백업", "", "백업 파일 내려받음");
+    }
+    let qmsBadgeTimer = null;
+    function qmsRefreshBadgeSoon() { clearTimeout(qmsBadgeTimer); qmsBadgeTimer = setTimeout(qmsRefreshBadge, 800); }
 
     window.UAN.register("tissue", window.__tissueBoot); // 메뉴를 처음 열 때 시작
 </script>
