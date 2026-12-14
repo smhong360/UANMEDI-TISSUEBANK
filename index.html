@@ -6364,6 +6364,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         if (!v || v === "nil" || v === "none") return "none";
         const w = Math.max(0.5, (+sopVal(el, "sz") || 4) / 8);
         const c = sopVal(el, "color"); const col = c && c !== "auto" ? "#" + c : "#000";
+        if (/thick.*Thin|thin.*Thick|double|triple/i.test(v)) return `${Math.max(2.5, w)}pt double ${col}`;
         return `${w}pt ${v === "double" ? "double" : v === "dotted" ? "dotted" : v === "dashed" ? "dashed" : "solid"} ${col}`;
       };
       function runHtml(r, pSt) {
@@ -6460,24 +6461,66 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       const pw = pg ? +sopVal(pg, "w") / 20 : 595, ph = pg ? +sopVal(pg, "h") / 20 : 842;
       const m = k => mg ? (+sopVal(mg, k) || 0) / 20 : 40;
       const cw = pw - m("left") - m("right") - 4;
+      const tblW = t => Math.min(sopKids(sopKid(t, "tblGrid"), "gridCol").reduce((a, g) => a + +sopVal(g, "w") / 20, 0), cw);
       let html = "";
-      [...body.childNodes].forEach(n => {
-        if (n.localName === "p") html += pHtml(n);
-        else if (n.localName === "tbl") html += tblHtml(n);
+      const kids = [...body.childNodes].filter(n => n.namespaceURI === SOP_W);
+      kids.forEach((n, i) => {
+        if (n.localName === "p") {
+          const txt = sopAll(n, "t").map(t => t.textContent).join("");
+          const k = txt.search(/DOC\s*No/);
+          if (k >= 0) {
+            // 문서번호: 아래 표 오른쪽 끝에 맞춤
+            const nx = kids.slice(i + 1).find(x => x.localName === "tbl");
+            const ph = pHtml(n);
+            const pb = ph.startsWith("<div class='pb'>") ? "<div class='pb'></div>" : "";
+            const r0 = sopAll(n, "r").find(r => sopKid(r, "rPr") && sopKid(sopKid(r, "rPr"), "sz"));
+            const fs = r0 ? +sopVal(sopKid(sopKid(r0, "rPr"), "sz")) / 2 : 9;
+            html += `${pb}<div style="display:flex;justify-content:space-between;align-items:flex-end;width:${(nx ? tblW(nx) : cw).toFixed(1)}pt;font-size:${fs}pt;line-height:1.3"><span>${esc(txt.slice(0, k).trim())}</span><span>${esc(txt.slice(k).trim())}</span></div>`;
+            return;
+          }
+          html += pHtml(n);
+        } else if (n.localName === "tbl") html += tblHtml(n);
       });
+      // 꼬리말(바닥글): 원본 footer 그대로(구분선 포함)
       let foot = "";
-      const fp = Object.keys(b.files).find(p => /word\/footer\d*\.xml$/.test(p));
-      if (fp) { const fd = await parse(fp); foot = sopAll(fd, "t").map(t => t.textContent).join("").trim(); }
+      const fref = sopKids(sect, "footerReference").find(f => sopVal(f, "type") === "default") || sopKids(sect, "footerReference")[0];
+      const fid = fref && fref.getAttributeNS(SOP_R, "id");
+      const fp = fid && relMap[fid] ? "word/" + relMap[fid] : Object.keys(b.files).find(p => /word\/footer\d*\.xml$/.test(p));
+      if (fp && b.files[fp]) {
+        const fd = await parse(fp);
+        const ft = sopAll(fd, "t").map(t => t.textContent).join("").trim();
+        if (ft) {
+          const r0 = sopAll(fd, "r").find(r => sopKid(r, "t"));
+          const rp = r0 && sopKid(r0, "rPr");
+          const col = rp && sopKid(rp, "color") ? "#" + sopVal(sopKid(rp, "color")) : "#000";
+          const fsz = rp && sopKid(rp, "sz") ? +sopVal(sopKid(rp, "sz")) / 2 : 9;
+          const top = sopAll(fd, "top").map(bd).find(x => x && x !== "none") || "";
+          foot = `content:${JSON.stringify(ft)};color:${col};font-size:${fsz}pt;${rp && sopKid(rp, "i") ? "font-style:italic;" : ""}${top ? `border-top:${top};` : ""}`;
+        }
+      }
       return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(b.f.title)}</title><style>
-        @page { size: ${pw}pt ${ph}pt; margin: ${m("top")}pt ${m("right")}pt ${Math.max(m("bottom"), 24)}pt ${m("left")}pt; }
+        @page { size: ${pw}pt ${ph}pt; margin: ${m("top")}pt ${m("right")}pt ${Math.max(m("bottom"), 24)}pt ${m("left")}pt;${foot ? ` @bottom-center { ${foot} width:100%; vertical-align:top; text-align:center; padding-top:2pt; font-family:"Gulim","굴림","Malgun Gothic",sans-serif; }` : ""} }
         body { margin:0; font-family: "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif; color:#000; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
         p { margin:0; line-height:1.2; white-space:pre-wrap; tab-size:4; }
         td { padding:1pt 4pt; overflow-wrap:anywhere; }
         table { margin:0; }
         .pb { break-after:page; page-break-after:always; height:0; }
-        .ft { position:fixed; bottom:0; left:0; right:0; text-align:center; font-size:8pt; }
+        
         @media screen { body { width:${pw - m("left") - m("right")}pt; margin:20px auto; } }
-      </style></head><body>${html}${foot ? `<div class="ft">${esc(foot)}</div>` : ""}</body></html>`;
+        .pg { transform-origin: top left; }
+      </style></head><body>${html.split("<div class='pb'></div>").map(x => `<div class="pg">${x}</div>`).join("<div class='pb'></div>")}
+      <script>
+        // 원본처럼 한 쪽에 들어가도록, 조금 넘치는 쪽만 축소 (25% 넘게 넘치면 그대로 여러 쪽)
+        (function () {
+          var avail = ${(ph - m("top") - Math.max(m("bottom"), 24) - 2).toFixed(1)} * 96 / 72;
+          var availW = ${(pw - m("left") - m("right") - 1).toFixed(1)} * 96 / 72;
+          document.querySelectorAll(".pg").forEach(function (g) {
+            var h = g.scrollHeight, w = g.scrollWidth;
+            var z = Math.min(1, avail / h, availW / w);
+            if (z < 1 && z >= 0.75) g.style.zoom = z;
+          });
+        })();
+      <\/script></body></html>`;
     }
     async function sopOut(how, code, entries, period, label) {
       try {
