@@ -965,7 +965,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
           <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="ktss_onlyNew" checked onchange="ktssRender()" class="w-3.5 h-3.5"> 아직 '등록 완료'로 표시하지 않은 것만</label>
           <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="ktss_serial" checked onchange="ktssRender()" class="w-3.5 h-3.5"> 표준코드 끝에 (21) 조직번호 붙이기</label>
           <span id="ktss_outOpts" class="inline-flex items-center gap-3">
-            <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="ktss_noSample" onchange="ktssRender()" class="w-3.5 h-3.5"> 샘플 출하는 빼기</label>
+            <label class="admin-only inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="ktss_noSample" onchange="ktssRender()" class="w-3.5 h-3.5"> 샘플 출하는 빼기</label>
           </span>
         </div>
       </div>
@@ -3105,7 +3105,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       if (reason == null) return;
       const withRet = rows.filter(isReturned).length;
       if (!confirm(`반품입고 ${rows.length}건 · 반품입고일 ${d}${reason ? " · 사유: " + reason : ""}\n\n` +
-        `· 출하일·거래처·단가·샘플 표시는 '반품 이력'과 비고에 남기고, 조직은 재고로 되돌립니다.\n` +
+        `· 출하일·거래처는 비고에, 단가 등 출하 정보는 '반품 이력'에 남기고, 조직은 재고로 되돌립니다.\n` +
         (withRet ? `· ⚠️ 이식자·회수 정보가 있는 ${withRet}건이 있습니다. 이식된 조직이면 반품이 아닐 수 있으니 확인해 주세요.\n` : "") +
         `· 출고대장의 출하 기록은 그대로 둡니다 (실제로 출고되었으므로).\n` +
         `· 반환 관리 대장(QSP-121)에 거래처별로 접수 기록을 만듭니다.\n` +
@@ -3119,7 +3119,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
           returnDate: d, reason: reason || "", by, at: Date.now(), outLedgerId: r.outLedgerId || "" };
         (byClient[r.client] = byClient[r.client] || []).push({ r, h });
         r.returnHist = [...(Array.isArray(r.returnHist) ? r.returnHist : []), h];
-        const tag = `[반품 ${d} ← ${r.client} (출하 ${normDate(r.outDate)}${r.sample ? ", 샘플" : ""})${reason ? " " + reason : ""}]`;
+        const tag = `[반품 ${d} ← ${r.client} (출하 ${normDate(r.outDate)})${reason ? " " + reason : ""}]`;
         r.note = r.note ? `${r.note} ${tag}` : tag;
         Object.assign(r, { outDate: "", client: "", sample: "", outPrice: "", qty: 1, recipient: "", distRet: "", inspRet: "", returnDate: "", done: "", outLedgerId: "" });
         selectedIds.delete(r.id);
@@ -3148,6 +3148,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     // 🎁 샘플 출하 병원 — 샘플로 나간 적이 있는 병원만, 출하(병원·출하일) 단위로
     // =========================================================================
     function openSampleShipModal() {
+      if (!IS_ADMIN) return alert("샘플 출하 내역은 관리자만 볼 수 있습니다.");
       const sel = document.getElementById("ss_prod");
       sel.innerHTML = [`<option value="">전체 제품</option>`, ...Object.keys(appData).map(p => `<option ${p === currentProduct ? "" : ""}>${escHtml(p)}</option>`)].join("");
       openModal("sampleShipModal");
@@ -3205,6 +3206,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         }).join("")}</tbody></table></div>` : `<div class="p-4 text-slate-500">샘플 출하 내역이 있는 병원이 없습니다.</div>`;
     }
     function exportSampleShip() {
+      if (!IS_ADMIN) return;
       const gs = sampleShipData();
       if (!gs.length) return alert("내보낼 내용이 없습니다.");
       const rows = gs.map(g => ({ "병원명": g.client, "출하일자": g.outDate, "제품": g.prod, "출하된 수량": g.qty, "출하된 샘플 수량": g.sQty, "출하된 조직번호": g.allNos, "샘플 조직번호": g.sNos }));
@@ -5241,7 +5243,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         } else {
           if (!isShipped(r)) return;
           date = normDate(r.outDate);
-          if (noSample && r.sample) return;
+          if (IS_ADMIN && noSample && r.sample) return;
           if (onlyNew && r.ktssOut && r.ktssOut === ktssOutKey(r)) return;
         }
         if (scope !== "sel") {
@@ -5332,7 +5334,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         const warn = escHtml(x.code ? x.warn : "표준코드 없음 (빠짐)");
         const sn = escHtml(x.r.prodNo || x.r.serial || "");
         return isOut
-          ? `<tr class="border-t ${bad}"><td class="p-1.5">${i + 1}</td><td class="p-1.5">${escHtml(x.prod)}</td><td class="p-1.5 font-mono">${sn}</td><td class="p-1.5 font-mono">${escHtml(x.code)}</td><td class="p-1.5">${escHtml(ktssClientName(x.r))}</td><td class="p-1.5 font-mono">${escHtml(c.id || "")}</td><td class="p-1.5 font-mono">${escHtml(ktssYmd(x.date))}</td><td class="p-1.5">${x.r.sample ? "샘플" : ""}</td><td class="p-1.5">${escHtml(c.type || KTSS_DEFAULT_TYPE)}</td><td class="p-1.5 text-rose-700">${warn}</td></tr>`
+          ? `<tr class="border-t ${bad}"><td class="p-1.5">${i + 1}</td><td class="p-1.5">${escHtml(x.prod)}</td><td class="p-1.5 font-mono">${sn}</td><td class="p-1.5 font-mono">${escHtml(x.code)}</td><td class="p-1.5">${escHtml(ktssClientName(x.r))}</td><td class="p-1.5 font-mono">${escHtml(c.id || "")}</td><td class="p-1.5 font-mono">${escHtml(ktssYmd(x.date))}</td><td class="p-1.5">${IS_ADMIN && x.r.sample ? "샘플" : ""}</td><td class="p-1.5">${escHtml(c.type || KTSS_DEFAULT_TYPE)}</td><td class="p-1.5 text-rose-700">${warn}</td></tr>`
           : `<tr class="border-t ${bad}"><td class="p-1.5">${i + 1}</td><td class="p-1.5">${escHtml(x.prod)}</td><td class="p-1.5 font-mono">${escHtml(x.date)}</td><td class="p-1.5 font-mono">${sn}</td><td class="p-1.5 font-mono">${escHtml(x.code)}</td><td class="p-1.5 text-rose-700">${warn}</td></tr>`;
       }).join("");
       g("ktss_preview").innerHTML = items.length
@@ -5377,7 +5379,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         ws.addRow(["표준코드", "분배기관", "분배일자", "비고", "분배구분"]).font = { bold: true };
         items.forEach(x => {
           const c = ktssClientOf(x.r);
-          const row = ws.addRow([x.code, String(c.id), ktssYmd(x.date), x.r.sample ? "샘플" : "", c.type || KTSS_DEFAULT_TYPE]);
+          const row = ws.addRow([x.code, String(c.id), ktssYmd(x.date), IS_ADMIN && x.r.sample ? "샘플" : "", c.type || KTSS_DEFAULT_TYPE]);
           [1, 2, 3, 4].forEach(k => { row.getCell(k).numFmt = "@"; }); // 분배처 ID 앞자리 0 · 날짜 형식 그대로 (글자)
           row.getCell(5).dataValidation = { type: "list", allowBlank: true, formulae: ["셀렉트박스!$A$1:$A$6"] };
         });
@@ -5922,7 +5924,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         const sh = list.filter(r => isShipped(r) && inP(r.outDate));
         const endStock = list.filter(r => normDate(r.inDate) && normDate(r.inDate) <= to && !(isShipped(r) && normDate(r.outDate) <= to)).length;
         const nc = qmsEntries("nc").filter(e => inP(e.date) && String(e.prod || "").includes(p)).length;
-        return { "제품": p, "입고": inN, "분배(전체)": sh.length, "분배(샘플)": sh.filter(r => r.sample).length,
+        return { "제품": p, "입고": inN, "분배(전체)": sh.length, ...(IS_ADMIN ? { "분배(샘플)": sh.filter(r => r.sample).length } : {}),
           "이식결과 회수": sh.filter(isReturned).length, "이식결과 미회수": sh.filter(r => !isReturned(r) && !r.returnDate).length,
           "반품": list.filter(r => inP(r.returnDate)).length + list.reduce((a, r) => a + (Array.isArray(r.returnHist) ? r.returnHist.filter(h => inP(h.returnDate)).length : 0), 0), "부적합 접수": nc, "기간 말 재고": endStock,
           "분배처 수": new Set(sh.map(ktssClientName)).size };
@@ -5944,7 +5946,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "제품별 집계");
       const detail = qAllRows().filter(({ r }) => isShipped(r) && normDate(r.outDate) >= from && normDate(r.outDate) <= to)
-        .map(({ p, r }) => ({ "제품": p, "조직번호": qSn(r), "표준코드": r.udi || "", "제조번호": r.lot2 || r.lot1 || "", "출하일": r.outDate, "분배처": r.client, "샘플": r.sample || "", "이식자": r.recipient || "", "결과기록서 회수": isReturned(r) ? "회수" : "" }));
+        .map(({ p, r }) => ({ "제품": p, "조직번호": qSn(r), "표준코드": r.udi || "", "제조번호": r.lot2 || r.lot1 || "", "출하일": r.outDate, "분배처": r.client, ...(IS_ADMIN ? { "샘플": r.sample || "" } : {}), "이식자": r.recipient || "", "결과기록서 회수": isReturned(r) ? "회수" : "" }));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detail.length ? detail : [{}]), "분배 상세");
       XLSX.writeFile(wb, `조직의기증관리및이식보고_집계_${from.replace(/\./g, "")}-${to.replace(/\./g, "")}.xlsx`);
     }
