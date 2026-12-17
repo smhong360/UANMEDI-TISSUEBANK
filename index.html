@@ -526,6 +526,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       <button id="viewBtn-stock" onclick="setSheetView('stock')" class="px-3 py-1.5 rounded-lg font-bold">📦 재고 (남은 제품) <span id="viewCnt-stock"></span></button>
       <button id="viewBtn-shipped" onclick="setSheetView('shipped')" class="px-3 py-1.5 rounded-lg font-bold">🚚 출하 내역 <span id="viewCnt-shipped"></span></button>
       <button id="viewBtn-all" onclick="setSheetView('all')" class="px-3 py-1.5 rounded-lg font-bold">📋 전체 <span id="viewCnt-all"></span></button>
+      <button onclick="openSampleShipModal()" title="샘플로 출하한 내역이 있는 병원만 모아 봅니다 (모든 제품 탭)" class="admin-only px-3 py-1.5 rounded-lg font-bold border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700">🎁 샘플 출하 병원</button>
       <button onclick="openFindShipModal()" title="조직번호를 입력하면 모든 제품 탭에서 찾아, 어느 병원(거래처)으로 언제 출하되었는지 보여줍니다" class="px-3 py-1.5 rounded-lg font-bold border border-emerald-400 bg-emerald-50 hover:bg-emerald-100 text-emerald-800">🔎 조직번호로 출하처 찾기</button>
       <span class="text-slate-500 ml-1" title="한 칸만 붙여넣으면 평소처럼 그 칸에만 들어갑니다">💡 엑셀에서 여러 칸을 복사해 표의 칸에 붙여넣으면 아래·옆으로 차례대로 채워집니다 (작업 이력에서 되돌리기 가능)</span>
       <span id="shipGroupBtns" class="hidden ml-2 inline-flex items-center gap-1.5">
@@ -533,6 +534,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         <button onclick="setAllShipGroups(false)" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 font-semibold">▶ 모두 접기</button>
         <button onclick="openImportShip()" class="admin-only px-2.5 py-1 rounded border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold">📥 과거 출하 이력 가져오기</button>
         <button onclick="cancelShipment()" class="px-2.5 py-1 rounded border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">↩ 선택한 출하 취소 (재고로 되돌리기)</button>
+        <button onclick="returnShipment()" title="병원에서 돌아온 조직을 반품입고 처리합니다. 출하 기록은 반품 이력으로 남고 조직은 재고로 돌아갑니다." class="px-2.5 py-1 rounded border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">📦 선택한 출하 반품 (반품입고)</button>
         <span class="text-slate-500">거래처(병원) 줄을 누르면 접고 펼칩니다 · 줄 앞 ☑ = 그 거래처 전체 선택</span>
       </span>
     </div>
@@ -905,6 +907,29 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       </div>
       <p class="text-slate-400 mb-2">Enter = 찾기 · Shift+Enter = 줄바꿈 (번호 여러 개 입력)</p>
       <div id="fs_result"></div>
+    </div>
+  </div>
+
+  <!-- 🎁 샘플 출하 병원 -->
+  <div id="sampleShipModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl p-5 text-xs">
+      <div class="flex justify-between items-center border-b pb-3 mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">🎁 샘플 출하 병원</h3>
+          <p class="text-slate-500 mt-0.5">샘플로 출하한 내역이 있는 병원만 모았습니다. 출하(병원·출하일) 단위로 전체 수량, 샘플 수량, 조직번호를 보여줍니다.</p>
+        </div>
+        <button onclick="closeModal('sampleShipModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <select id="ss_prod" onchange="renderSampleShip()" class="border rounded px-2 py-1"></select>
+        <input id="ss_from" placeholder="시작일 2026.01.01" oninput="renderSampleShip()" class="border rounded px-2 py-1 font-mono" style="width:130px">
+        <span>~</span>
+        <input id="ss_to" placeholder="종료일" oninput="renderSampleShip()" class="border rounded px-2 py-1 font-mono" style="width:130px">
+        <input id="ss_q" placeholder="병원명 검색" oninput="renderSampleShip()" class="border rounded px-2 py-1" style="width:160px">
+        <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="ss_onlyS" onchange="renderSampleShip()"> 샘플이 포함된 출하만</label>
+        <button onclick="exportSampleShip()" class="ml-auto px-3 py-1.5 bg-white border border-slate-300 rounded font-semibold hover:bg-slate-50">📊 엑셀</button>
+      </div>
+      <div id="ss_out"></div>
     </div>
   </div>
 
@@ -2840,7 +2865,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       qc: ["품질 판정", "bg-emerald-100 text-emerald-800"],
       inbound: ["입고", "bg-orange-100 text-orange-800"], outbound: ["출하", "bg-blue-100 text-blue-800"],
       bulk: ["일괄 입력", "bg-slate-200 text-slate-800"], return: ["회수·이식자", "bg-teal-100 text-teal-800"],
-      delete: ["선택 삭제", "bg-rose-100 text-rose-700"], paste: ["붙여넣기", "bg-sky-100 text-sky-800"], import: ["과거 이력 가져오기", "bg-indigo-100 text-indigo-800"], shipcancel: ["출하 취소", "bg-purple-100 text-purple-800"]
+      delete: ["선택 삭제", "bg-rose-100 text-rose-700"], paste: ["붙여넣기", "bg-sky-100 text-sky-800"], import: ["과거 이력 가져오기", "bg-indigo-100 text-indigo-800"], shipreturn: ["반품입고", "bg-amber-100 text-amber-800"], shipcancel: ["출하 취소", "bg-purple-100 text-purple-800"]
     };
     let curJ = null; // 진행 중인 작업 기록
     const jclone = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
@@ -3060,6 +3085,132 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       saveData();
     }
 
+
+
+    // =========================================================================
+    // 📦 반품 (출하 → 병원에서 돌아옴 → 반품입고, 다시 재고로)
+    //   - 출하 취소와 달리 '실제로 나갔다가 돌아온' 기록을 행의 반품 이력(returnHist)과 비고에 남김
+    //   - 출고대장의 출하 기록은 그대로 둠 (실제 출고였으므로)
+    //   - 반환 관리 대장(QSP-121)에 거래처별로 접수 기록을 자동으로 만듦
+    //   - 작업 이력에서 [↩ 취소]로 되돌릴 수 있음
+    // =========================================================================
+    function returnShipment() {
+      const rows = (appData[currentProduct] || []).filter(r => selectedIds.has(r.id) && isShipped(r));
+      if (!rows.length) return alert("출하 내역에서 반품할 행을 먼저 선택(체크)해 주세요.\n(거래처 줄 앞 ☑을 누르면 그 거래처 전체가 선택됩니다)");
+      const clients = [...new Set(rows.map(r => r.client))];
+      let d = prompt(`반품: ${rows.length}건 (${clients.join(", ")})\n${rangeSummary(rows)}\n\n반품입고일을 입력하세요.`, todayDot());
+      if (d == null) return;
+      d = normDate(d) || todayDot();
+      const reason = prompt("반품 사유 (비워도 됩니다)\n예: 사용하지 않음 / 유효기한 임박 / 포장 훼손", "");
+      if (reason == null) return;
+      const withRet = rows.filter(isReturned).length;
+      if (!confirm(`반품입고 ${rows.length}건 · 반품입고일 ${d}${reason ? " · 사유: " + reason : ""}\n\n` +
+        `· 출하일·거래처·단가·샘플 표시는 '반품 이력'과 비고에 남기고, 조직은 재고로 되돌립니다.\n` +
+        (withRet ? `· ⚠️ 이식자·회수 정보가 있는 ${withRet}건이 있습니다. 이식된 조직이면 반품이 아닐 수 있으니 확인해 주세요.\n` : "") +
+        `· 출고대장의 출하 기록은 그대로 둡니다 (실제로 출고되었으므로).\n` +
+        `· 반환 관리 대장(QSP-121)에 거래처별로 접수 기록을 만듭니다.\n` +
+        `· 잘못했으면 [↩️ 작업 이력]에서 되돌릴 수 있습니다.\n\n계속할까요?`)) return;
+      beginJournal("shipreturn", currentProduct, `${rows.length}건 · ${clients.join(", ")} · 반품입고 ${d} · ${rangeSummary(rows)}`);
+      rows.forEach(r => journalRowPrev(r, [...SHIP_FIELDS, "note", "returnHist"]));
+      const by = currentUserName();
+      const byClient = {};
+      rows.forEach(r => {
+        const h = { outDate: r.outDate, client: r.client, sample: r.sample || "", outPrice: r.outPrice || "", qty: r.qty || 1,
+          returnDate: d, reason: reason || "", by, at: Date.now(), outLedgerId: r.outLedgerId || "" };
+        (byClient[r.client] = byClient[r.client] || []).push({ r, h });
+        r.returnHist = [...(Array.isArray(r.returnHist) ? r.returnHist : []), h];
+        const tag = `[반품 ${d} ← ${r.client} (출하 ${normDate(r.outDate)}${r.sample ? ", 샘플" : ""})${reason ? " " + reason : ""}]`;
+        r.note = r.note ? `${r.note} ${tag}` : tag;
+        Object.assign(r, { outDate: "", client: "", sample: "", outPrice: "", qty: 1, recipient: "", distRet: "", inspRet: "", returnDate: "", done: "", outLedgerId: "" });
+        selectedIds.delete(r.id);
+      });
+      endJournal();
+      saveData();
+      // 반환 관리 대장 접수 (거래처·출하일별)
+      try {
+        Object.entries(byClient).forEach(([client, xs]) => {
+          const reg = qmsReg("ret");
+          const e = { id: newId("q"), date: d, org: client, prod: currentProduct,
+            tissue: rangeSummary(xs.map(x => x.r)), qty: String(xs.reduce((a, x) => a + (Number(x.h.qty) || 1), 0)),
+            outDate: [...new Set(xs.map(x => normDate(x.h.outDate)))].join(", "),
+            reason: /유효/.test(reason) ? "유효기한 임박(6개월 이내)" : /사용/.test(reason) ? "사용하지 않음" : /포장|라벨|훼손/.test(reason) ? "포장·라벨 훼손" : reason ? "기타" : "",
+            check: "검사중", action: "재고 복귀", status: "접수", note: reason || "", by_: by, at_: Date.now() };
+          e.no = qmsNextNo(reg, d);
+          qmsWrite("ret", e);
+        });
+        qmsAudit("반품입고", currentProduct, `${rows.length}건 · ${clients.join(", ")} · ${d}`);
+        qmsRefreshBadge();
+      } catch (x) { console.error(x); }
+      flash(`반품입고 ${rows.length}건 처리 · 재고로 돌아갔습니다`);
+    }
+
+    // =========================================================================
+    // 🎁 샘플 출하 병원 — 샘플로 나간 적이 있는 병원만, 출하(병원·출하일) 단위로
+    // =========================================================================
+    function openSampleShipModal() {
+      const sel = document.getElementById("ss_prod");
+      sel.innerHTML = [`<option value="">전체 제품</option>`, ...Object.keys(appData).map(p => `<option ${p === currentProduct ? "" : ""}>${escHtml(p)}</option>`)].join("");
+      openModal("sampleShipModal");
+      renderSampleShip();
+    }
+    function sampleShipData() {
+      const prod = document.getElementById("ss_prod").value;
+      const from = normDate(document.getElementById("ss_from").value || ""), to = normDate(document.getElementById("ss_to").value || "");
+      const q = document.getElementById("ss_q").value.trim().toLowerCase();
+      const onlyS = document.getElementById("ss_onlyS").checked;
+      const all = [];
+      Object.entries(appData).forEach(([p, list]) => { if (!prod || p === prod) (list || []).forEach(r => { if (isShipped(r)) all.push({ p, r }); }); });
+      const sampleClients = new Set(all.filter(x => x.r.sample).map(x => x.r.client));
+      const groups = {};
+      all.forEach(({ p, r }) => {
+        if (!sampleClients.has(r.client)) return;
+        const od = normDate(r.outDate);
+        if (from && od < from) return;
+        if (to && od > to) return;
+        if (q && !String(r.client).toLowerCase().includes(q)) return;
+        const k = r.client + "|" + od + "|" + p;
+        (groups[k] = groups[k] || { client: r.client, outDate: od, prod: p, rows: [] }).rows.push(r);
+      });
+      let gs = Object.values(groups).map(g => {
+        const qty = g.rows.reduce((a, r) => a + (Number(r.qty) || 1), 0);
+        const srows = g.rows.filter(r => r.sample);
+        const sQty = srows.reduce((a, r) => a + (Number(r.qty) || 1), 0);
+        const sort = rs => rs.slice().sort((a, b) => String(a.prodNo || a.serial).localeCompare(String(b.prodNo || b.serial)));
+        return { ...g, qty, sQty, allNos: groupConsecutive(sort(g.rows), r => r.prodNo || r.serial, () => "").map(x => x.display).join(", "),
+          sNos: groupConsecutive(sort(srows), r => r.prodNo || r.serial, () => "").map(x => x.display).join(", ") };
+      });
+      if (onlyS) gs = gs.filter(g => g.sQty);
+      gs.sort((a, b) => a.client.localeCompare(b.client) || b.outDate.localeCompare(a.outDate));
+      return gs;
+    }
+    function renderSampleShip() {
+      const gs = sampleShipData();
+      const by = {};
+      gs.forEach(g => (by[g.client] = by[g.client] || []).push(g));
+      const clients = Object.keys(by);
+      const tq = gs.reduce((a, g) => a + g.qty, 0), ts = gs.reduce((a, g) => a + g.sQty, 0);
+      document.getElementById("ss_out").innerHTML = gs.length ? `
+        <div class="mb-2 font-semibold">병원 <b class="text-rose-700">${clients.length}</b>곳 · 출하 ${gs.length}회 · 출하 수량 ${tq} · 그중 샘플 <b class="text-rose-700">${ts}</b></div>
+        <div class="border rounded overflow-auto" style="max-height:62vh"><table class="w-full border-collapse">
+        <thead class="bg-slate-100" style="position:sticky;top:0"><tr class="text-slate-600">
+          <th class="p-1.5 text-left">병원명</th><th class="p-1.5 text-left">출하일자</th><th class="p-1.5 text-left">제품</th>
+          <th class="p-1.5 text-right">출하된 수량</th><th class="p-1.5 text-right">출하된 샘플 수량</th><th class="p-1.5 text-left">출하된 조직번호</th><th class="p-1.5 text-left">샘플 조직번호</th></tr></thead><tbody>
+        ${clients.map(c => {
+          const xs = by[c], cq = xs.reduce((a, g) => a + g.qty, 0), cs = xs.reduce((a, g) => a + g.sQty, 0);
+          return `<tr class="bg-rose-50 border-t"><td class="p-1.5 font-bold" colspan="3">${escHtml(c)} <span class="text-slate-500 font-normal">· 출하 ${xs.length}회</span></td>
+              <td class="p-1.5 text-right font-bold">${cq}</td><td class="p-1.5 text-right font-bold text-rose-700">${cs}</td><td colspan="2"></td></tr>` +
+            xs.map(g => `<tr class="border-t"><td class="p-1.5 text-slate-400">${escHtml(c)}</td><td class="p-1.5 font-mono">${escHtml(g.outDate)}</td><td class="p-1.5">${escHtml(g.prod)}</td>
+              <td class="p-1.5 text-right">${g.qty}</td><td class="p-1.5 text-right ${g.sQty ? "text-rose-700 font-bold" : "text-slate-400"}">${g.sQty}</td>
+              <td class="p-1.5 font-mono">${escHtml(g.allNos)}</td><td class="p-1.5 font-mono text-rose-700">${escHtml(g.sNos)}</td></tr>`).join("");
+        }).join("")}</tbody></table></div>` : `<div class="p-4 text-slate-500">샘플 출하 내역이 있는 병원이 없습니다.</div>`;
+    }
+    function exportSampleShip() {
+      const gs = sampleShipData();
+      if (!gs.length) return alert("내보낼 내용이 없습니다.");
+      const rows = gs.map(g => ({ "병원명": g.client, "출하일자": g.outDate, "제품": g.prod, "출하된 수량": g.qty, "출하된 샘플 수량": g.sQty, "출하된 조직번호": g.allNos, "샘플 조직번호": g.sNos }));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "샘플출하병원");
+      XLSX.writeFile(wb, `샘플출하병원_${todayDot().replace(/\./g, "")}.xlsx`);
+    }
 
     // =========================================================================
     // 📋 복사 / 붙여넣기 (엑셀과 주고받기)
@@ -5773,7 +5924,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         const nc = qmsEntries("nc").filter(e => inP(e.date) && String(e.prod || "").includes(p)).length;
         return { "제품": p, "입고": inN, "분배(전체)": sh.length, "분배(샘플)": sh.filter(r => r.sample).length,
           "이식결과 회수": sh.filter(isReturned).length, "이식결과 미회수": sh.filter(r => !isReturned(r) && !r.returnDate).length,
-          "반품": list.filter(r => inP(r.returnDate)).length, "부적합 접수": nc, "기간 말 재고": endStock,
+          "반품": list.filter(r => inP(r.returnDate)).length + list.reduce((a, r) => a + (Array.isArray(r.returnHist) ? r.returnHist.filter(h => inP(h.returnDate)).length : 0), 0), "부적합 접수": nc, "기간 말 재고": endStock,
           "분배처 수": new Set(sh.map(ktssClientName)).size };
       });
       return { from, to, rows: out };
