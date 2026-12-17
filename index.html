@@ -325,7 +325,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       const app = await import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app.js`);
       const au = await import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth.js`);
       const a = app.initializeApp(C.firebase);
-      UAN.fb = { app: a, auth: au.getAuth(a), au };
+      UAN.fb = { app: a, auth: au.getAuth(a), au, appMod: app };
       if (UAN.defaultDbUrl) { // 조직은행 실시간 공유 (바뀐 부분만 주고받는 공식 연결 방식)
         const dbm = await import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-database.js`);
         UAN.fb.dbm = dbm; UAN.fb.rtdb = dbm.getDatabase(a);
@@ -419,7 +419,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       <span class="p-sp"></span>
       <span id="pMode" class="p-badge"></span>
       <span id="pUser" class="p-user"></span>
-      <button id="pBtnConv" class="p-btn admin-only" type="button" title="Firebase에 직원 계정을 추가할 때 쓰는 주소 만들기">🔑 계정 주소 변환</button>
+      <button id="pBtnConv" class="p-btn admin-only" type="button" title="Firebase에 직원 계정을 추가할 때 쓰는 주소 만들기" style="display:none">🔑 계정 주소 변환</button><button class="p-btn admin-only" type="button" onclick="openUserModal()">👥 사용자 관리</button>
       <button id="pBtnPw" class="p-btn">비밀번호 변경</button>
       <button id="pBtnLogout" class="p-btn">로그아웃</button>
     </header>
@@ -427,6 +427,22 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     <div class="p-body">
 
       <main class="p-main">
+
+<style>
+  #view-tissue .tb-menu { position: relative; display: inline-block; }
+  #view-tissue .tb-mbtn { background:#334155; color:#fff; padding:6px 12px; border-radius:6px; font-weight:600; }
+  #view-tissue .tb-mbtn:hover, #view-tissue .tb-menu.open .tb-mbtn { background:#475569; }
+  #view-tissue .tb-mbtn2 { background:#fff; color:#1e3a8a; border:1px solid #93c5fd; padding:3px 10px; border-radius:6px; font-weight:600; }
+  #view-tissue .tb-mpanel { display:none; position:absolute; top:calc(100% + 4px); left:0; z-index:45; min-width:250px; background:#fff; color:#1e293b; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 10px 25px #0003; padding:6px; }
+  #view-tissue .tb-mpanel.tb-right { left:auto; right:0; }
+  #view-tissue .tb-mpanel.tb-wide { min-width:0; width:max-content; max-width:92vw; padding:8px; }
+  #view-tissue .tb-mpanel.tb-wide > * { margin:3px; }
+  #view-tissue .tb-menu.open .tb-mpanel { display:block; }
+  #view-tissue .tb-mpanel > button:not([class*="px-"]) { display:block; width:100%; text-align:left; padding:7px 10px; border-radius:6px; font-size:13px; font-weight:600; white-space:nowrap; }
+  #view-tissue .tb-mpanel > button:not([class*="px-"]):hover { background:#eef2ff; }
+  #view-tissue .tb-mpanel hr { border:0; border-top:1px solid #e2e8f0; margin:4px 2px; }
+  body.tb-user #view-tissue .tb-mpanel .admin-only { display:none !important; }
+</style>
 <section id="view-tissue" class="text-slate-800" data-pane="tissue" hidden>
 
 
@@ -438,11 +454,41 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       <span id="syncBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">로컬 저장 모드</span>
     </div>
     <div class="flex items-center gap-2 text-xs">
-      <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded font-semibold">📊 엑셀 다운로드</button>
       <button onclick="openTodo()" class="px-3 py-1.5 rounded font-bold" style="background:#f59e0b;color:#0f172a">📋 오늘 할 일 <span id="todoBadge" style="display:none;background:#e11d48;color:#fff;border-radius:9999px;padding:0 6px;margin-left:2px"></span></button>
-      <button onclick="openQmsModal()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded font-semibold">🗂️ 품질관리 대장</button>
-      <button onclick="openKtssModal()" title="인체조직통합안전관리시스템의 가공후 입고일괄·분배일괄 양식으로 내려받기" class="bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded font-semibold">🏛️ 통합시스템 일괄등록 엑셀</button>
-      <button onclick="openModal('settingsModal')" class="admin-only bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded font-semibold">⚙️ 실시간 공유 / 로고 · AI 설정</button>
+      <div class="tb-menu">
+        <button type="button" class="tb-mbtn" onclick="tbMenu(this)">📚 기록·대장 ▾</button>
+        <div class="tb-mpanel">
+          <button onclick="openLedgerModal()">📚 입고·출고 대장 / 검사기록서</button>
+          <button onclick="openQmsModal()">🗂️ 품질관리 대장 (18종)</button>
+          <button onclick="openSopModal('complaint')">📄 SOP 서식 인쇄·저장 / 빈 서식함</button>
+          <hr>
+          <button onclick="openKtssModal()">🏛️ 통합시스템 일괄등록 엑셀</button>
+          <button onclick="openModal('rpModal');renderReport()">📊 기증·관리·이식 보고 집계</button>
+          <button onclick="exportToExcel()">📊 시트 엑셀 다운로드</button>
+        </div>
+      </div>
+      <div class="tb-menu">
+        <button type="button" class="tb-mbtn" onclick="tbMenu(this)">🔎 조회 ▾</button>
+        <div class="tb-mpanel">
+          <button onclick="openFindShipModal()">🔎 조직번호로 출하처 찾기</button>
+          <button onclick="qmsTraceLot('')">🧭 제조번호(Lot) 추적</button>
+          <button onclick="openModal('stModal')">📦 재고 실사</button>
+          <button class="admin-only" onclick="openSampleShipModal()">🎁 샘플 출하 병원</button>
+        </div>
+      </div>
+      <div class="tb-menu">
+        <button type="button" class="tb-mbtn" onclick="tbMenu(this)">⚙️ 관리 ▾</button>
+        <div class="tb-mpanel tb-right">
+          <button onclick="openHistoryModal()">↩️ 작업 이력 · 취소/수정</button>
+          <button onclick="tbToggleMeta()">🏷️ 탭 기본값 (품목명·규격·단가)</button>
+          <hr class="admin-only">
+          <button class="admin-only" onclick="openUserModal()">👥 사용자 관리</button>
+          <button class="admin-only" onclick="openImportShip()">📥 과거 출하 이력 가져오기</button>
+          <button class="admin-only" onclick="openModal('settingsModal')">🔗 실시간 공유 / 로고 · AI 설정</button>
+          <button onclick="exportAudit()">🧾 감사 기록 엑셀</button>
+          <button class="admin-only" onclick="downloadBackup()">💾 전체 백업</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -454,9 +500,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       <button onclick="openOutboundModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm">🚚 2. 수주/출하<span class="admin-only"> (정상/샘플 지정)</span></button>
       <button onclick="openPrintPreview()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm">🖨️ 분배명세서 작성/출력</button>
       <button onclick="openReturnModal()" class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm">📋 3. 회수/이식자 자동 기입</button>
-      <button onclick="openLedgerModal()" class="bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm">📚 입고·출고 대장 / 검사기록서</button>
-      <button onclick="openHistoryModal()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-lg text-xs font-bold">↩️ 작업 이력 · 취소/수정</button>
-      <button onclick="deleteSelectedRows()" class="admin-only bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3 py-2 rounded-lg text-xs font-bold">🗑️ 선택 삭제</button>
+      <span class="text-slate-300 text-xs" title="대장·서식·조회·설정은 위쪽 [📚 기록·대장] [🔎 조회] [⚙️ 관리] 메뉴에 있습니다">ⓘ 다른 기능은 위쪽 메뉴</span>
     </div>
   </div>
 
@@ -472,7 +516,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         <option value="PENDING">회수 전 (이식자·명세서 미회수)</option>
         <option value="RETURNED">회수/이식자 완료</option>
       </select>
-      <div class="flex flex-wrap items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded">
+      <div id="tbMetaBar" class="flex flex-wrap items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded" style="display:none">
         <span class="font-bold text-indigo-900">탭 기본값:</span>
         <span>품목명</span><input type="text" id="meta_itemName" onchange="saveProductMeta()" class="bg-white border rounded px-1.5 py-0.5 w-28">
         <span>규격</span><input type="text" id="meta_spec" onchange="saveProductMeta()" class="bg-white border rounded px-1.5 py-0.5 w-14">
@@ -502,6 +546,10 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         <input type="number" id="fifoCustomCount" value="15" min="1" max="5000" onkeydown="if(event.key==='Enter')selectFromChecked(parseInt(this.value,10))" class="w-14 px-1 py-1 text-center outline-none font-bold text-blue-900">
         <button onclick="selectFromChecked(parseInt(document.getElementById('fifoCustomCount').value,10))" class="bg-blue-800 hover:bg-blue-900 text-white px-2 py-1 font-semibold">개 선택</button>
       </div>
+      <button onclick="clearAllSelections()" class="px-2 py-1 text-rose-600 hover:bg-rose-100 rounded font-bold">✕ 선택해제</button>
+      <div class="tb-menu">
+        <button type="button" class="tb-mbtn2" onclick="tbMenu(this)">🧰 선택 도구 ▾</button>
+        <div class="tb-mpanel tb-wide">
       <label class="inline-flex items-center gap-1 bg-white border border-slate-300 px-2 py-1 rounded cursor-pointer font-semibold text-slate-700 ml-1">
         <input type="checkbox" id="appendSelectMode" class="w-3.5 h-3.5"><span>+ 기존 선택에 추가</span>
       </label>
@@ -513,10 +561,8 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       </div>
       <button onclick="sortStockByFIFO()" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded font-semibold">🔃 입고순 정렬</button>
       <button onclick="sortStockByExp()" title="유효기간이 먼저 끝나는 순서 (선한선출, QSP-120 5.2.2)" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded font-semibold">⏳ 유효기간순 정렬</button>
-      <button onclick="clearAllSelections()" class="px-2 py-1 text-rose-600 hover:bg-rose-100 rounded font-bold">✕ 선택해제</button>
-      <span class="text-slate-300">|</span>
-      <button onclick="copySelectedTissueNos()" title="선택한 행의 조직번호를 한 줄에 하나씩 복사 → 엑셀 한 열에 붙여넣기" class="px-2 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded font-semibold">📋 조직번호 복사</button>
-      <button onclick="copySelectedRows()" title="선택한 행을 지금 보이는 열 그대로 복사 → 엑셀에 붙여넣기" class="px-2 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded font-semibold">📋 선택 행 복사 (엑셀용)</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -526,17 +572,23 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       <button id="viewBtn-stock" onclick="setSheetView('stock')" class="px-3 py-1.5 rounded-lg font-bold">📦 재고 (남은 제품) <span id="viewCnt-stock"></span></button>
       <button id="viewBtn-shipped" onclick="setSheetView('shipped')" class="px-3 py-1.5 rounded-lg font-bold">🚚 출하 내역 <span id="viewCnt-shipped"></span></button>
       <button id="viewBtn-all" onclick="setSheetView('all')" class="px-3 py-1.5 rounded-lg font-bold">📋 전체 <span id="viewCnt-all"></span></button>
-      <button onclick="openSampleShipModal()" title="샘플로 출하한 내역이 있는 병원만 모아 봅니다 (모든 제품 탭)" class="admin-only px-3 py-1.5 rounded-lg font-bold border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700">🎁 샘플 출하 병원</button>
-      <button onclick="openFindShipModal()" title="조직번호를 입력하면 모든 제품 탭에서 찾아, 어느 병원(거래처)으로 언제 출하되었는지 보여줍니다" class="px-3 py-1.5 rounded-lg font-bold border border-emerald-400 bg-emerald-50 hover:bg-emerald-100 text-emerald-800">🔎 조직번호로 출하처 찾기</button>
-      <span class="text-slate-500 ml-1" title="한 칸만 붙여넣으면 평소처럼 그 칸에만 들어갑니다">💡 엑셀에서 여러 칸을 복사해 표의 칸에 붙여넣으면 아래·옆으로 차례대로 채워집니다 (작업 이력에서 되돌리기 가능)</span>
+      <span class="text-slate-400 ml-1 cursor-help" title="엑셀에서 여러 칸을 복사해 표의 칸에 붙여넣으면 아래·옆으로 차례대로 채워집니다 (작업 이력에서 되돌리기 가능). 한 칸만 붙여넣으면 그 칸에만 들어갑니다.">ⓘ 엑셀 붙여넣기</span>
       <span id="shipGroupBtns" class="hidden ml-2 inline-flex items-center gap-1.5">
         <button onclick="setAllShipGroups(true)" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 font-semibold">▼ 모두 펼치기</button>
         <button onclick="setAllShipGroups(false)" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 font-semibold">▶ 모두 접기</button>
-        <button onclick="openImportShip()" class="admin-only px-2.5 py-1 rounded border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold">📥 과거 출하 이력 가져오기</button>
-        <button onclick="cancelShipment()" class="px-2.5 py-1 rounded border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">↩ 선택한 출하 취소 (재고로 되돌리기)</button>
-        <button onclick="returnShipment()" title="병원에서 돌아온 조직을 반품입고 처리합니다. 출하 기록은 반품 이력으로 남고 조직은 재고로 돌아갑니다." class="px-2.5 py-1 rounded border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">📦 선택한 출하 반품 (반품입고)</button>
-        <span class="text-slate-500">거래처(병원) 줄을 누르면 접고 펼칩니다 · 줄 앞 ☑ = 그 거래처 전체 선택</span>
+        <span class="text-slate-500">거래처 줄을 누르면 접고 펼칩니다 · 줄 앞 ☑ = 그 거래처 전체 선택</span>
       </span>
+    </div>
+    <div id="tbSelBar" class="flex flex-wrap items-center gap-1.5 mb-2 text-xs px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50" style="display:none">
+      <b class="text-blue-900">선택 <span id="tbSelN">0</span>건:</b>
+      <span id="tbSelShip" class="inline-flex flex-wrap items-center gap-1.5">
+        <button onclick="returnShipment()" title="병원에서 돌아온 조직을 반품입고 처리합니다. 출하 기록은 반품 이력으로 남고 조직은 재고로 돌아갑니다." class="px-2.5 py-1 rounded border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">📦 반품 (반품입고)</button>
+        <button onclick="cancelShipment()" title="잘못 입력한 출하를 지우고 재고로 되돌립니다" class="px-2.5 py-1 rounded border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">↩ 출하 취소 (재고로)</button>
+      </span>
+      <button onclick="copySelectedTissueNos()" class="px-2 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded font-semibold">📋 조직번호 복사</button>
+      <button onclick="copySelectedRows()" class="px-2 py-1 bg-white border border-slate-300 hover:bg-slate-50 rounded font-semibold">📋 행 복사 (엑셀용)</button>
+      <button onclick="deleteSelectedRows()" class="admin-only px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded font-bold">🗑️ 선택 삭제</button>
+      <button onclick="clearAllSelections()" class="px-2 py-1 text-rose-600 hover:bg-rose-100 rounded font-bold">✕ 선택 해제</button>
     </div>
     <div class="table-container bg-white shadow border border-slate-300 rounded-lg">
       <table class="w-full border-collapse">
@@ -907,6 +959,34 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       </div>
       <p class="text-slate-400 mb-2">Enter = 찾기 · Shift+Enter = 줄바꿈 (번호 여러 개 입력)</p>
       <div id="fs_result"></div>
+    </div>
+  </div>
+
+  <!-- 👥 사용자 관리 -->
+  <div id="userModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl p-5 text-xs">
+      <div class="flex justify-between items-center border-b pb-3 mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">👥 사용자 관리</h3>
+          <p class="text-slate-500 mt-0.5">직원 계정을 사이트 안에서 바로 만들고, 관리자 / 일반 이용자를 정합니다. 직원은 로그인 화면에 <b>이름</b>과 비밀번호만 넣으면 됩니다.</p>
+        </div>
+        <button onclick="closeModal('userModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div class="border rounded-lg p-3 bg-indigo-50 border-indigo-300 mb-3">
+        <div class="font-bold text-indigo-900 mb-2">+ 새 사용자</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="um_name" placeholder="이름 (예: 홍길동)" class="border rounded px-2 py-1.5" style="width:150px">
+          <input id="um_pw" type="password" autocomplete="new-password" placeholder="처음 비밀번호 (6자 이상)" class="border rounded px-2 py-1.5" style="width:190px">
+          <select id="um_role" class="border rounded px-2 py-1.5"><option value="user">일반 이용자</option><option value="admin">관리자</option></select>
+          <input id="um_job" placeholder="직책 (선택, 예: 조직취급담당자)" class="border rounded px-2 py-1.5" style="width:200px">
+          <button onclick="userAdd()" class="px-4 py-1.5 bg-indigo-600 text-white rounded font-bold">계정 만들기</button>
+        </div>
+        <label class="inline-flex items-center gap-1 mt-2 text-slate-600 cursor-pointer"><input type="checkbox" id="um_exist" onchange="document.getElementById('um_pw').disabled=this.checked"> 이미 로그인 계정이 있는 직원 (계정은 만들지 않고 목록·권한만 등록)</label>
+        <p id="um_msg" class="mt-1 font-semibold"></p>
+      </div>
+      <div id="um_list"></div>
+      <p class="text-slate-500 mt-3">· 비밀번호는 본인이 로그인 후 위쪽 [비밀번호 변경]에서 바꿀 수 있습니다. 다른 사람의 비밀번호 초기화와 계정 완전 삭제는 Firebase 콘솔(Authentication)에서 합니다.<br>
+        · '사용 중지'한 사람은 로그인해도 조직은행 화면이 열리지 않습니다.</p>
     </div>
   </div>
 
@@ -1946,9 +2026,13 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       if (!u || u.local) return true;
       const list = (window.UAN.config.tissueAdmins || []).map(x => String(x).trim()).filter(Boolean);
       const name = window.UAN.displayName(u);
-      return list.includes(name) || list.includes(u.email);
+      if (list.includes(name) || list.includes(u.email)) return true;
+      const me = usersData[userKey(name)];
+      return !!(me && me.role === "admin" && me.active !== false);
     }
     let IS_ADMIN = true;
+    let usersData = (() => { try { return JSON.parse(localStorage.getItem("UAN_USERS")) || {}; } catch (e) { return {}; } })();
+    const userKey = n => encodeURIComponent(String(n || "").trim()).replace(/\./g, "%2E");
     function applyRole() {
       IS_ADMIN = isAdminUser();
       document.body.classList.toggle("tb-user", !IS_ADMIN);
@@ -2848,6 +2932,136 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       closeModal("settingsModal");
       alert("설정이 저장되었습니다.");
     }
+
+
+    // =========================================================================
+    // 👥 사용자 관리 — DB tissueBank/users/<이름> = { name, role: admin|user, active, job, by, at }
+    //   관리자 = 맨 위 설정(UAN_CONFIG.tissueAdmins) + 여기서 관리자로 지정한 사람
+    //   계정 만들기는 보조 Firebase 연결로 해서, 지금 로그인한 관리자는 그대로 유지
+    // =========================================================================
+    let usersSyncOn = false;
+    function usersStartSync() {
+      if (usersSyncOn || !rtdb || !dbm) return;
+      usersSyncOn = true;
+      dbm.onValue(dbm.ref(rtdb, "tissueBank/users"), snap => {
+        usersData = snap.val() || {};
+        try { localStorage.setItem("UAN_USERS", JSON.stringify(usersData)); } catch (e) {}
+        const was = IS_ADMIN;
+        applyRole(); usersCheckActive();
+        if (was !== IS_ADMIN) { try { renderTable(); } catch (e) {} }
+        if (!document.getElementById("userModal").classList.contains("hidden")) renderUsers();
+      }, e => { console.error(e); usersSyncOn = false; });
+    }
+    setInterval(() => { if (!usersSyncOn && rtdb) usersStartSync(); }, 1500);
+    function usersCheckActive() {
+      const u = window.UAN.user; if (!u || u.local) return;
+      const name = window.UAN.displayName(u);
+      const cfgAdmins = (window.UAN.config.tissueAdmins || []).map(String);
+      const me = usersData[userKey(name)];
+      if (me && me.active === false && !cfgAdmins.includes(name)) {
+        document.getElementById("view-tissue").innerHTML = `<div style="padding:60px;text-align:center;font-size:15px">⛔ <b>${escHtml(name)}</b> 님의 계정은 사용 중지되었습니다.<br>관리자에게 문의하세요.</div>`;
+      }
+    }
+    function openUserModal() {
+      if (!IS_ADMIN) return alert("관리자만 사용할 수 있습니다.");
+      usersStartSync();
+      openModal("userModal"); renderUsers();
+      document.getElementById("um_msg").textContent = "";
+    }
+    function userWrite(key, v) {
+      if (v) usersData[key] = v; else delete usersData[key];
+      try { localStorage.setItem("UAN_USERS", JSON.stringify(usersData)); } catch (e) {}
+      if (rtdb && dbm) return dbm.update(dbm.ref(rtdb, "tissueBank/users"), { [key]: v ? JSON.parse(JSON.stringify(v)) : null }).catch(x => { alert("저장 실패: " + (x.code || x.message)); throw x; });
+      return Promise.resolve();
+    }
+    function renderUsers() {
+      const cfg = (window.UAN.config.tissueAdmins || []).map(String);
+      const me = currentUserName();
+      const rows = [...cfg.filter(n => !usersData[userKey(n)]).map(n => ({ name: n, role: "admin", _cfg: true })), ...Object.values(usersData).filter(Boolean)]
+        .sort((a, b) => (a.role === "admin" ? 0 : 1) - (b.role === "admin" ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
+      document.getElementById("um_list").innerHTML = `<table class="w-full border rounded"><thead class="bg-slate-100"><tr class="text-slate-600">
+          <th class="p-1.5 text-left">이름</th><th class="p-1.5 text-left">직책</th><th class="p-1.5 text-left">권한</th><th class="p-1.5 text-left">상태</th><th class="p-1.5 text-left">로그인 계정 주소</th><th class="p-1.5 text-left">등록</th><th></th></tr></thead><tbody>
+        ${rows.map(u => {
+          const k = userKey(u.name), fixed = u._cfg || cfg.includes(u.name);
+          return `<tr class="border-t ${u.active === false ? "text-slate-400" : ""}"><td class="p-1.5 font-bold">${escHtml(u.name)}${u.name === me ? ' <span class="text-indigo-600">(나)</span>' : ""}</td>
+            <td class="p-1.5">${escHtml(u.job || "")}</td>
+            <td class="p-1.5">${fixed ? '<span class="font-bold text-amber-700">관리자</span> <span class="text-slate-400">(기본)</span>' :
+              `<select onchange="userSet('${k}',{role:this.value})" class="border rounded px-1 py-0.5"><option value="user" ${u.role !== "admin" ? "selected" : ""}>일반 이용자</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>관리자</option></select>`}</td>
+            <td class="p-1.5">${u.active === false ? '<span class="text-rose-600 font-bold">사용 중지</span>' : "사용 중"}</td>
+            <td class="p-1.5 font-mono text-slate-500" style="font-size:10px">${escHtml(window.UAN.toEmail(u.name))}</td>
+            <td class="p-1.5 text-slate-500">${u.at ? escHtml(new Date(u.at).toLocaleDateString("ko-KR")) + " " + escHtml(u.by || "") : fixed ? "설정 파일" : ""}</td>
+            <td class="p-1.5 text-right whitespace-nowrap">${fixed || u.name === me ? "" : u.active === false
+              ? `<button onclick="userSet('${k}',{active:true})" class="px-2 py-1 bg-white border border-slate-300 rounded font-semibold">다시 사용</button>`
+              : `<button onclick="userSet('${k}',{active:false})" class="px-2 py-1 bg-rose-50 text-rose-700 border border-rose-300 rounded font-bold">사용 중지</button>`}</td></tr>`;
+        }).join("")}</tbody></table>`;
+    }
+    function userSet(k, patch) {
+      const u = usersData[k]; if (!u) return;
+      if (patch.active === false && !confirm(`${u.name} 님을 사용 중지할까요?\n로그인해도 조직은행 화면이 열리지 않습니다. (다시 사용 가능)`)) return renderUsers();
+      if (patch.role && !confirm(`${u.name} 님을 ${patch.role === "admin" ? "관리자" : "일반 이용자"}로 바꿀까요?`)) return renderUsers();
+      userWrite(k, { ...u, ...patch, upBy: currentUserName(), upAt: Date.now() }).then(() => {
+        qmsAudit("사용자 변경", u.name, JSON.stringify(patch)); renderUsers();
+      }).catch(() => {});
+    }
+    async function userAdd() {
+      const msg = document.getElementById("um_msg");
+      const name = document.getElementById("um_name").value.trim();
+      const pw = document.getElementById("um_pw").value;
+      const role = document.getElementById("um_role").value, job = document.getElementById("um_job").value.trim();
+      const exist = document.getElementById("um_exist").checked;
+      const say = (t, ok) => { msg.textContent = t; msg.style.color = ok ? "#047857" : "#be123c"; };
+      if (!name) return say("이름을 넣어 주세요.");
+      if (/[@\s]/.test(name) && !name.includes("@")) return say("이름에 띄어쓰기는 넣을 수 없습니다.");
+      const k = userKey(name);
+      if (usersData[k]) return say("이미 목록에 있는 이름입니다.");
+      let created = false;
+      if (!exist) {
+        if (pw.length < 6) return say("처음 비밀번호는 6자 이상이어야 합니다.");
+        const fb = window.UAN.fb;
+        if (!fb || !fb.appMod) return say("로그인(Firebase) 모드에서만 계정을 만들 수 있습니다.");
+        say("계정을 만드는 중…", true);
+        let app2;
+        try {
+          app2 = fb.appMod.initializeApp(window.UAN.config.firebase, "userAdmin" + Date.now());
+          const auth2 = fb.au.getAuth(app2);
+          await fb.au.createUserWithEmailAndPassword(auth2, window.UAN.toEmail(name), pw);
+          await fb.au.signOut(auth2);
+          created = true;
+        } catch (x) {
+          const c = x.code || "";
+          if (/email-already-in-use/.test(c)) { if (!confirm(`'${name}' 로그인 계정은 이미 있습니다. 목록에만 등록할까요?`)) return say(""); }
+          else return say("계정을 만들지 못했습니다: " + (/weak-password/.test(c) ? "비밀번호가 너무 쉽습니다" : /operation-not-allowed/.test(c) ? "Firebase 콘솔에서 '이메일/비밀번호' 로그인이 꺼져 있습니다" : /admin-restricted/.test(c) ? "Firebase 설정에서 새 계정 만들기가 막혀 있습니다" : c || x.message));
+        } finally { try { if (app2) await fb.appMod.deleteApp(app2); } catch (e) {} }
+      }
+      await userWrite(k, { name, role, job, active: true, by: currentUserName(), at: Date.now() }).catch(() => {});
+      qmsAudit(created ? "사용자 계정 생성" : "사용자 등록", name, role);
+      ["um_name", "um_pw", "um_job"].forEach(id => document.getElementById(id).value = "");
+      say(created ? `✅ ${name} 님 계정을 만들었습니다. 로그인 화면에 이름 '${name}'과 처음 비밀번호를 넣으면 됩니다.` : `✅ ${name} 님을 목록에 등록했습니다.`, true);
+      renderUsers();
+    }
+    // ---------- 메뉴 · 선택 작업줄 ----------
+    function tbMenu(btn) {
+      const m = btn.closest(".tb-menu"), was = m.classList.contains("open");
+      document.querySelectorAll("#view-tissue .tb-menu.open").forEach(x => x.classList.remove("open"));
+      if (!was) m.classList.add("open");
+    }
+    document.addEventListener("click", e => {
+      const inMenu = e.target.closest && e.target.closest(".tb-menu");
+      document.querySelectorAll("#view-tissue .tb-menu.open").forEach(m => {
+        // 메뉴 밖을 누르거나, 큰 메뉴의 항목(버튼)을 누르면 닫기 (선택 도구의 입력칸은 그대로)
+        if (m !== inMenu || (e.target.closest("button") && !e.target.closest(".tb-mbtn,.tb-mbtn2") && !m.querySelector(".tb-wide"))) m.classList.remove("open");
+      });
+    });
+    function tbToggleMeta() { const b = document.getElementById("tbMetaBar"); b.style.display = b.style.display === "none" ? "" : "none"; }
+    function tbUpdateSelBar() {
+      const bar = document.getElementById("tbSelBar"); if (!bar) return;
+      const n = selectedIds.size;
+      bar.style.display = n ? "" : "none";
+      document.getElementById("tbSelN").textContent = n;
+      const anyShip = n && (appData[currentProduct] || []).some(r => selectedIds.has(r.id) && isShipped(r));
+      document.getElementById("tbSelShip").style.display = anyShip ? "" : "none";
+    }
+    new MutationObserver(tbUpdateSelBar).observe(document.getElementById("statSelected"), { childList: true, characterData: true, subtree: true });
     function openModal(id) { document.getElementById(id).classList.remove("hidden"); document.getElementById(id).classList.add("flex"); }
     function closeModal(id) { document.getElementById(id).classList.add("hidden"); document.getElementById(id).classList.remove("flex"); }
   
