@@ -516,12 +516,13 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         <option value="PENDING">회수 전 (이식자·명세서 미회수)</option>
         <option value="RETURNED">회수/이식자 완료</option>
       </select>
-      <div id="tbMetaBar" class="flex flex-wrap items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded" style="display:none">
+      <div id="tbMetaBar" class="flex flex-wrap items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded">
         <span class="font-bold text-indigo-900">탭 기본값:</span>
         <span>품목명</span><input type="text" id="meta_itemName" onchange="saveProductMeta()" class="bg-white border rounded px-1.5 py-0.5 w-28">
         <span>규격</span><input type="text" id="meta_spec" onchange="saveProductMeta()" class="bg-white border rounded px-1.5 py-0.5 w-14">
         <span>입고단가</span><input type="text" id="meta_inPrice" onchange="saveProductMeta()" class="bg-white border rounded px-1.5 py-0.5 w-20 text-right">
         <span>출하단가</span><input type="text" id="meta_outPrice" onchange="saveProductMeta()" class="bg-white border rounded px-1.5 py-0.5 w-20 text-right">
+        <span class="admin-only">샘플단가</span><input type="text" id="meta_samplePrice" onchange="saveProductMeta()" placeholder="예: 79,000" class="admin-only bg-white border rounded px-1.5 py-0.5 w-20 text-right">
         <span>출고대장</span><select id="meta_ledgerGroup" onchange="saveProductMeta()" class="bg-white border rounded px-1.5 py-0.5"></select>
       </div>
     </div>
@@ -546,10 +547,6 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         <input type="number" id="fifoCustomCount" value="15" min="1" max="5000" onkeydown="if(event.key==='Enter')selectFromChecked(parseInt(this.value,10))" class="w-14 px-1 py-1 text-center outline-none font-bold text-blue-900">
         <button onclick="selectFromChecked(parseInt(document.getElementById('fifoCustomCount').value,10))" class="bg-blue-800 hover:bg-blue-900 text-white px-2 py-1 font-semibold">개 선택</button>
       </div>
-      <button onclick="clearAllSelections()" class="px-2 py-1 text-rose-600 hover:bg-rose-100 rounded font-bold">✕ 선택해제</button>
-      <div class="tb-menu">
-        <button type="button" class="tb-mbtn2" onclick="tbMenu(this)">🧰 선택 도구 ▾</button>
-        <div class="tb-mpanel tb-wide">
       <label class="inline-flex items-center gap-1 bg-white border border-slate-300 px-2 py-1 rounded cursor-pointer font-semibold text-slate-700 ml-1">
         <input type="checkbox" id="appendSelectMode" class="w-3.5 h-3.5"><span>+ 기존 선택에 추가</span>
       </label>
@@ -559,6 +556,10 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         <input type="text" id="rangeEndInput" placeholder="0030" class="w-14 border-b border-slate-300 text-center outline-none font-mono">
         <button onclick="selectBySerialRange()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2 py-0.5 rounded font-semibold">구간선택</button>
       </div>
+      <button onclick="clearAllSelections()" class="px-2 py-1 text-rose-600 hover:bg-rose-100 rounded font-bold">✕ 선택해제</button>
+      <div class="tb-menu">
+        <button type="button" class="tb-mbtn2" onclick="tbMenu(this)">🔃 정렬 ▾</button>
+        <div class="tb-mpanel tb-wide">
       <button onclick="sortStockByFIFO()" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded font-semibold">🔃 입고순 정렬</button>
       <button onclick="sortStockByExp()" title="유효기간이 먼저 끝나는 순서 (선한선출, QSP-120 5.2.2)" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded font-semibold">⏳ 유효기간순 정렬</button>
         </div>
@@ -707,8 +708,8 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
           <button onclick="addInboundBatchRow()" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded font-bold shrink-0">+ 번호 구간 줄 추가</button>
         </div>
         <label class="flex items-center gap-2 bg-violet-50 border border-violet-200 rounded px-3 py-2 cursor-pointer">
-          <input type="checkbox" id="in_multiSpec" onchange="toggleMultiSpec()" class="w-4 h-4">
-          <span><b class="text-violet-800">여러 규격 한 번에 등록</b> (예: 프리덤처럼 규격이 여러 개일 때) — 줄마다 <b>규격 · 표준코드 · 유효기간 · 단가</b>를 따로 넣습니다. 비운 칸은 위쪽 공통 값을 씁니다.</span>
+          <input type="checkbox" id="in_multiSpec" onchange="toggleMultiSpec()" class="w-4 h-4" checked>
+          <span><b class="text-violet-800">줄마다 유효기간 · 표준코드 · 규격 · 금액 따로 입력</b> — 유효기간이나 표준코드가 다른 묶음이 함께 들어오면 줄을 추가해서 각각 넣으세요. 비운 칸은 위쪽 공통 값을 씁니다. (금액은 개당 단가 또는 그 줄의 합계 금액 중 하나)</span>
         </label>
         <div class="border rounded-lg overflow-hidden">
           <table class="w-full border-collapse">
@@ -722,7 +723,8 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
                 <th class="py-2 px-2 text-left spec-col hidden bg-violet-50">규격</th>
                 <th class="py-2 px-2 text-left spec-col hidden bg-violet-50">표준코드</th>
                 <th class="py-2 px-2 text-left spec-col hidden bg-violet-50">유효기간</th>
-                <th class="py-2 px-2 text-left spec-col hidden bg-violet-50">단가 (원)</th>
+                <th class="py-2 px-2 text-left spec-col hidden bg-violet-50">개당 단가</th>
+                <th class="py-2 px-2 text-left spec-col hidden bg-violet-50">줄 합계 금액</th>
                 <th class="py-2 px-2 text-center w-14">삭제</th>
               </tr>
             </thead>
@@ -816,6 +818,9 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
             <div class="flex items-center gap-1.5">
               <span>시트 표기 문구:</span>
               <input type="text" id="out_sampleLabel" value="샘플" class="border rounded px-2 py-0.5 w-16 text-center bg-white font-bold text-rose-600">
+              <span class="ml-2 admin-only">샘플 금액 합계(원):</span>
+              <input type="text" id="out_samplePrice" oninput="updateSamplePriceHint()" placeholder="0" class="admin-only border border-rose-300 rounded px-2 py-0.5 w-24 text-right bg-white font-mono font-bold text-rose-600">
+              <span id="out_samplePriceHint" class="admin-only text-rose-600"></span>
             </div>
           </div>
 
@@ -963,6 +968,44 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
   </div>
 
   <!-- 👥 사용자 관리 -->
+  <!-- 반품(반환) 처리 -->
+  <div id="shipReturnModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-white rounded-xl shadow-2xl w-full p-5 text-xs" style="max-width:720px;margin-top:40px">
+      <div class="flex justify-between items-center border-b pb-2 mb-3">
+        <h3 class="text-base font-bold text-slate-800">↩️ 반품(반환) 처리 · QSP-121</h3>
+        <button onclick="closeModal('shipReturnModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div id="rt_summary" class="bg-slate-50 border rounded p-2 mb-3 leading-relaxed"></div>
+      <div id="rt_form">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="block font-bold mb-1">반품 입고일 <b class="text-rose-600">*</b></label><input type="text" id="rt_date" class="w-full border rounded px-2 py-1.5"></div>
+          <div><label class="block font-bold mb-1">반품 사유 <b class="text-rose-600">*</b></label>
+            <select id="rt_reason" onchange="rtReasonChange()" class="w-full border rounded px-2 py-1.5 bg-white">
+              <option>단순 변심 (사용하지 않음)</option><option>유효기한 임박</option><option>포장·라벨 훼손</option><option>보관조건 이탈 의심</option><option>제품 이상</option><option>기타</option>
+            </select></div>
+          <div><label class="block font-bold mb-1">기관 담당자 · 연락처</label><input type="text" id="rt_contact" placeholder="예: 김간호사 010-0000-0000" class="w-full border rounded px-2 py-1.5"></div>
+          <div><label class="block font-bold mb-1">반환 온도 (운송 용기 내부, ℃)</label><input type="text" id="rt_temp" placeholder="예: 22.5" class="w-full border rounded px-2 py-1.5"></div>
+          <div><label class="block font-bold mb-1">반환 검사 (포장·라벨·실물)</label>
+            <select id="rt_check" onchange="rtReasonChange()" class="w-full border rounded px-2 py-1.5 bg-white"><option>적합</option><option>부적합</option></select></div>
+          <div><label class="block font-bold mb-1">의료관리자 승인</label><input type="text" id="rt_approver" placeholder="비우면 나중에 대장에서 입력" class="w-full border rounded px-2 py-1.5"></div>
+          <div class="col-span-2"><label class="block font-bold mb-1">비고</label><input type="text" id="rt_note" class="w-full border rounded px-2 py-1.5"></div>
+        </div>
+        <div id="rt_rule" class="mt-3 rounded p-2 leading-relaxed"></div>
+        <div class="flex justify-end gap-2 pt-3 mt-3 border-t">
+          <button onclick="closeModal('shipReturnModal')" class="px-4 py-2 bg-slate-100 rounded font-semibold">취소</button>
+          <button id="rt_go" onclick="executeReturn()" class="px-5 py-2 text-white rounded font-bold" style="background:#d97706">반품 처리</button>
+        </div>
+      </div>
+      <div id="rt_done" class="hidden">
+        <div id="rt_doneMsg" class="rounded p-3 mb-3 leading-relaxed" style="background:#ecfdf5;border:1px solid #a7f3d0"></div>
+        <div class="flex flex-wrap gap-2 justify-end">
+          <button onclick="rtPrint('print')" class="px-3 py-2 bg-slate-800 text-white rounded font-bold">🖨️ 반환처리기록서 인쇄</button>
+          <button onclick="rtPrint('docx')" class="px-3 py-2 bg-white border border-slate-300 rounded font-bold">💾 Word 저장</button>
+          <button onclick="closeModal('shipReturnModal')" class="px-3 py-2 bg-slate-100 rounded font-semibold">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="userModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl p-5 text-xs">
       <div class="flex justify-between items-center border-b pb-3 mb-3">
@@ -978,12 +1021,13 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
           <input id="um_name" placeholder="이름 (예: 홍길동)" class="border rounded px-2 py-1.5" style="width:150px">
           <input id="um_pw" type="password" autocomplete="new-password" placeholder="처음 비밀번호 (6자 이상)" class="border rounded px-2 py-1.5" style="width:190px">
           <select id="um_role" class="border rounded px-2 py-1.5"><option value="user">일반 이용자</option><option value="admin">관리자</option></select>
-          <input id="um_job" placeholder="직책 (선택, 예: 조직취급담당자)" class="border rounded px-2 py-1.5" style="width:200px">
+          <select id="um_job" class="border rounded px-2 py-1.5"><option value="">직책 선택</option><option>조직취급담당자</option><option>품질관리담당자</option><option>행정담당자</option><option>의료관리자</option><option>조직은행장</option><option>기타</option></select>
           <button onclick="userAdd()" class="px-4 py-1.5 bg-indigo-600 text-white rounded font-bold">계정 만들기</button>
         </div>
         <label class="inline-flex items-center gap-1 mt-2 text-slate-600 cursor-pointer"><input type="checkbox" id="um_exist" onchange="document.getElementById('um_pw').disabled=this.checked"> 이미 로그인 계정이 있는 직원 (계정은 만들지 않고 목록·권한만 등록)</label>
         <p id="um_msg" class="mt-1 font-semibold"></p>
       </div>
+      <p class="mb-2 text-slate-600 bg-amber-50 border border-amber-200 rounded px-2 py-1.5">🔒 <b>권한</b>이 화면을 정합니다. <b>일반 이용자</b>(조직취급담당자·품질관리담당자 등)는 샘플 여부·샘플 단가·샘플 출하 병원·사용자 관리·선택 삭제가 보이지 않습니다. <b>직책</b>은 서명등록부·서식 서명란 표시용입니다.</p>
       <div id="um_list"></div>
       <p class="text-slate-500 mt-3">· 비밀번호는 본인이 로그인 후 위쪽 [비밀번호 변경]에서 바꿀 수 있습니다. 다른 사람의 비밀번호 초기화와 계정 완전 삭제는 Firebase 콘솔(Authentication)에서 합니다.<br>
         · '사용 중지'한 사람은 로그인해도 조직은행 화면이 열리지 않습니다.</p>
@@ -1426,6 +1470,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       document.getElementById("meta_spec").value = m.spec || "";
       document.getElementById("meta_inPrice").value = m.inPrice || "";
       document.getElementById("meta_outPrice").value = m.outPrice || "";
+      document.getElementById("meta_samplePrice").value = m.samplePrice != null ? m.samplePrice : defaultSamplePrice(currentProduct);
       const lgSel = document.getElementById("meta_ledgerGroup");
       if (lgSel) lgSel.innerHTML = ledgerGroupOptions(m.ledgerGroup || guessLedgerGroup(currentProduct, m.itemName || "", m.inItemName || ""));
     }
@@ -1436,7 +1481,8 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         itemName: document.getElementById("meta_itemName").value.trim(),
         spec: document.getElementById("meta_spec").value.trim(),
         inPrice: formatNumberPrice(document.getElementById("meta_inPrice").value.trim()),
-        outPrice: formatNumberPrice(document.getElementById("meta_outPrice").value.trim())
+        outPrice: formatNumberPrice(document.getElementById("meta_outPrice").value.trim()),
+        samplePrice: formatNumberPrice(document.getElementById("meta_samplePrice").value.trim())
       };
       loadProductMetaUI();
       saveData();
@@ -2282,6 +2328,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       document.getElementById("in_supplier").value = (productMeta[currentProduct] || {}).supplier || "";
       refreshBulkClientList();
       fillInboundInfo();
+      document.getElementById("in_multiSpec").checked = true; toggleMultiSpec();
       updateInPriceHint();
       openModal("inboundModal");
     }
@@ -2320,7 +2367,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         <td class="p-1.5"><input type="text" placeholder="S260168-1000" value="${escHtml(end)}" class="in-batch-end ${cls}" onchange="onBatchEndChange(this)"></td>
         <td class="p-1.5"><input type="number" min="1" class="in-batch-qty w-full border rounded px-2 py-1 text-center font-bold" onchange="onBatchQtyChange(this)"></td>
         <td class="p-1.5"><input type="text" placeholder="일련번호와 같으면 공란" value="${escHtml(tissue)}" class="in-batch-tissue ${cls}"></td>
-        ${sc("in-batch-spec", "예: 1.5cc", ex.spec)}${sc("in-batch-udi font-mono", "공통", ex.udi)}${sc("in-batch-exp", "공통", ex.exp)}${sc("in-batch-price text-right font-mono", "개당 단가", ex.price)}
+        ${sc("in-batch-spec", "예: 1.5cc", ex.spec)}${sc("in-batch-udi font-mono", "공통", ex.udi)}${sc("in-batch-exp", "공통", ex.exp)}${sc("in-batch-price text-right font-mono", "개당 단가", ex.price)}${sc("in-batch-amt text-right font-mono", "합계 금액", ex.amt)}
         <td class="p-1.5 text-center"><button onclick="this.closest('tr').remove()" class="text-rose-500 font-bold text-sm">&times;</button></td>`;
       document.getElementById("inboundBatchRows").appendChild(tr);
       if (start) onBatchStartChange(tr.querySelector(".in-batch-serial"));
@@ -2349,7 +2396,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       let n = 0, own = 0;
       document.querySelectorAll("#inboundBatchRows tr").forEach(tr => {
         const q = parseInt(tr.querySelector(".in-batch-qty").value, 10) || (tr.querySelector(".in-batch-serial").value.trim() ? 1 : 0);
-        const p = multi ? parsePriceNumber(tr.querySelector(".in-batch-price").value) : 0;
+        const p = multi ? (parsePriceNumber(tr.querySelector(".in-batch-price").value) || parsePriceNumber(tr.querySelector(".in-batch-amt").value)) : 0;
         if (p > 0) own += q; else n += q;
       });
       const def = (productMeta[currentProduct] || {}).inPrice;
@@ -2416,8 +2463,11 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         if (count > 20000) { errs.push(`${i + 1}번째 줄: 한 줄에 20,000개를 넘을 수 없습니다`); return; }
         const multi = document.getElementById("in_multiSpec").checked;
         const ex = (c) => multi ? tr.querySelector(c).value.trim() : "";
+        let price = ex(".in-batch-price");
+        const amt = parsePriceNumber(ex(".in-batch-amt"));
+        if (!parsePriceNumber(price) && amt > 0) price = String(round2(amt / count)); // 줄 합계 금액 ÷ 수량
         plan.push({ start, count, lot: tr.querySelector(".in-batch-lot").value.trim() || lotOfSerial(start), tissue: tr.querySelector(".in-batch-tissue").value.trim(),
-          spec: ex(".in-batch-spec"), udi: ex(".in-batch-udi"), exp: ex(".in-batch-exp"), price: ex(".in-batch-price") });
+          spec: ex(".in-batch-spec"), udi: ex(".in-batch-udi"), exp: ex(".in-batch-exp"), price });
       });
       return { plan, errs };
     }
@@ -2563,6 +2613,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       document.getElementById("outboundSelectedCount").textContent = total;
       document.getElementById("out_price").value = (productMeta[currentProduct] || {}).outPrice || "";
       document.getElementById("out_sampleSearch").value = "";
+      document.getElementById("out_samplePrice").value = samplePriceDefault();
       fillOutboundInfo();
 
       renderOutboundItemPicker();
@@ -2586,6 +2637,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       document.getElementById("out_sampleCount").value = sampleCnt;
       document.getElementById("out_statNormal").textContent = normalCnt;
       document.getElementById("out_statSample").textContent = sampleCnt;
+      updateSamplePriceHint();
 
       const container = document.getElementById("outboundItemPicker");
       container.innerHTML = "";
@@ -2679,12 +2731,27 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       if (!matched) alert("일치하는 번호를 찾지 못했습니다.");
     }
 
+
+    // ---------- 샘플 금액: 1개면 기본 샘플단가, 여러 개면 합계 금액을 n분의 1 ----------
+    function defaultSamplePrice(prod) { return /파우더|powder/i.test(String(prod)) ? "79,000" : ""; }
+    function samplePriceDefault() { const m = productMeta[currentProduct] || {}; return m.samplePrice != null && m.samplePrice !== "" ? m.samplePrice : defaultSamplePrice(currentProduct); }
+    function samplePriceEach() {
+      const n = outboundSampleIds.size; if (!n) return "0";
+      const tot = parsePriceNumber(document.getElementById("out_samplePrice").value);
+      return tot > 0 ? formatNumberPrice(Math.round(tot / n)) : "0";
+    }
+    function updateSamplePriceHint() {
+      const el = document.getElementById("out_samplePriceHint"); if (!el) return;
+      const n = outboundSampleIds.size;
+      el.textContent = n ? (n > 1 ? `→ ${n}개로 나눠 개당 ${samplePriceEach()}원` : `→ 1개 ${samplePriceEach()}원`) : "";
+    }
     function applyOutbound(openPrintAfter) {
       const outDate = document.getElementById("out_date").value.trim();
       const client = document.getElementById("out_client").value.trim();
       const normalPrice = formatNumberPrice(document.getElementById("out_price").value.trim());
       const qty = document.getElementById("out_qty").value || 1;
       const sampleLabel = document.getElementById("out_sampleLabel").value.trim() || "샘플";
+      const sampleUnit = samplePriceEach();
 
       const selectedRows = getSelectedOutboundRows();
       const info = readOutboundInfo(); if (!info) return;
@@ -2704,7 +2771,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
 
         if (outboundSampleIds.has(row.id)) {
           row.sample = sampleLabel;
-          row.outPrice = "0";
+          row.outPrice = sampleUnit;
         } else {
           row.sample = "";
           row.outPrice = normalPrice;
@@ -2977,14 +3044,14 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     function renderUsers() {
       const cfg = (window.UAN.config.tissueAdmins || []).map(String);
       const me = currentUserName();
-      const rows = [...cfg.filter(n => !usersData[userKey(n)]).map(n => ({ name: n, role: "admin", _cfg: true })), ...Object.values(usersData).filter(Boolean)]
+      const rows = [...cfg.filter(n => !usersData[userKey(n)]).map(n => ({ name: n, role: "admin", job: "조직취급담당자", _cfg: true })), ...Object.values(usersData).filter(Boolean)]
         .sort((a, b) => (a.role === "admin" ? 0 : 1) - (b.role === "admin" ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
       document.getElementById("um_list").innerHTML = `<table class="w-full border rounded"><thead class="bg-slate-100"><tr class="text-slate-600">
           <th class="p-1.5 text-left">이름</th><th class="p-1.5 text-left">직책</th><th class="p-1.5 text-left">권한</th><th class="p-1.5 text-left">상태</th><th class="p-1.5 text-left">로그인 계정 주소</th><th class="p-1.5 text-left">등록</th><th></th></tr></thead><tbody>
         ${rows.map(u => {
           const k = userKey(u.name), fixed = u._cfg || cfg.includes(u.name);
           return `<tr class="border-t ${u.active === false ? "text-slate-400" : ""}"><td class="p-1.5 font-bold">${escHtml(u.name)}${u.name === me ? ' <span class="text-indigo-600">(나)</span>' : ""}</td>
-            <td class="p-1.5">${escHtml(u.job || "")}</td>
+            <td class="p-1.5"><select onchange="userSet('${k}',{job:this.value},'${escHtml(u.name)}')" class="border rounded px-1 py-0.5">${["", ...USER_JOBS, ...(u.job && !USER_JOBS.includes(u.job) ? [u.job] : [])].map(j => `<option value="${escHtml(j)}" ${j === (u.job || "") ? "selected" : ""}>${escHtml(j || "-")}</option>`).join("")}</select></td>
             <td class="p-1.5">${fixed ? '<span class="font-bold text-amber-700">관리자</span> <span class="text-slate-400">(기본)</span>' :
               `<select onchange="userSet('${k}',{role:this.value})" class="border rounded px-1 py-0.5"><option value="user" ${u.role !== "admin" ? "selected" : ""}>일반 이용자</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>관리자</option></select>`}</td>
             <td class="p-1.5">${u.active === false ? '<span class="text-rose-600 font-bold">사용 중지</span>' : "사용 중"}</td>
@@ -2995,8 +3062,9 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
               : `<button onclick="userSet('${k}',{active:false})" class="px-2 py-1 bg-rose-50 text-rose-700 border border-rose-300 rounded font-bold">사용 중지</button>`}</td></tr>`;
         }).join("")}</tbody></table>`;
     }
-    function userSet(k, patch) {
-      const u = usersData[k]; if (!u) return;
+    const USER_JOBS = ["조직취급담당자", "품질관리담당자", "행정담당자", "의료관리자", "조직은행장", "기타"];
+    function userSet(k, patch, nameIfCfg) {
+      const u = usersData[k] || (nameIfCfg ? { name: nameIfCfg, role: "admin", active: true, job: "조직취급담당자" } : null); if (!u) return;
       if (patch.active === false && !confirm(`${u.name} 님을 사용 중지할까요?\n로그인해도 조직은행 화면이 열리지 않습니다. (다시 사용 가능)`)) return renderUsers();
       if (patch.role && !confirm(`${u.name} 님을 ${patch.role === "admin" ? "관리자" : "일반 이용자"}로 바꿀까요?`)) return renderUsers();
       userWrite(k, { ...u, ...patch, upBy: currentUserName(), upAt: Date.now() }).then(() => {
@@ -3308,55 +3376,86 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     //   - 반환 관리 대장(QSP-121)에 거래처별로 접수 기록을 자동으로 만듦
     //   - 작업 이력에서 [↩ 취소]로 되돌릴 수 있음
     // =========================================================================
+    // 반품은 '단순 변심'이고 반환 검사가 적합일 때만 재고(다시 판매 가능)로 되돌림 (반환조직, QSP-121)
+    //   그 밖의 사유·검사 부적합 → 재고로 되돌리지 않고 부적합 조직 대장(QSP-122)에 접수
+    let rtRows = [], rtEntries = [];
     function returnShipment() {
       const rows = (appData[currentProduct] || []).filter(r => selectedIds.has(r.id) && isShipped(r));
       if (!rows.length) return alert("출하 내역에서 반품할 행을 먼저 선택(체크)해 주세요.\n(거래처 줄 앞 ☑을 누르면 그 거래처 전체가 선택됩니다)");
+      rtRows = rows; rtEntries = [];
       const clients = [...new Set(rows.map(r => r.client))];
-      let d = prompt(`반품: ${rows.length}건 (${clients.join(", ")})\n${rangeSummary(rows)}\n\n반품입고일을 입력하세요.`, todayDot());
-      if (d == null) return;
-      d = normDate(d) || todayDot();
-      const reason = prompt("반품 사유 (비워도 됩니다)\n예: 사용하지 않음 / 유효기한 임박 / 포장 훼손", "");
-      if (reason == null) return;
       const withRet = rows.filter(isReturned).length;
-      if (!confirm(`반품입고 ${rows.length}건 · 반품입고일 ${d}${reason ? " · 사유: " + reason : ""}\n\n` +
-        `· 출하일·거래처는 비고에, 단가 등 출하 정보는 '반품 이력'에 남기고, 조직은 재고로 되돌립니다.\n` +
-        (withRet ? `· ⚠️ 이식자·회수 정보가 있는 ${withRet}건이 있습니다. 이식된 조직이면 반품이 아닐 수 있으니 확인해 주세요.\n` : "") +
-        `· 출고대장의 출하 기록은 그대로 둡니다 (실제로 출고되었으므로).\n` +
-        `· 반환 관리 대장(QSP-121)에 거래처별로 접수 기록을 만듭니다.\n` +
-        `· 잘못했으면 [↩️ 작업 이력]에서 되돌릴 수 있습니다.\n\n계속할까요?`)) return;
-      beginJournal("shipreturn", currentProduct, `${rows.length}건 · ${clients.join(", ")} · 반품입고 ${d} · ${rangeSummary(rows)}`);
+      document.getElementById("rt_summary").innerHTML = `<b>${rows.length}건</b> · ${escHtml(clients.join(", "))} · 출하 ${escHtml([...new Set(rows.map(r => normDate(r.outDate)))].join(", "))}<br>${escHtml(rangeSummary(rows))}` +
+        (withRet ? `<br><b class="text-rose-600">⚠️ 이식자·회수 정보가 있는 ${withRet}건이 있습니다. 이식된 조직이면 반품이 아닐 수 있으니 확인해 주세요.</b>` : "");
+      const set = (id, v) => document.getElementById(id).value = v;
+      set("rt_date", todayDot()); set("rt_reason", "단순 변심 (사용하지 않음)"); set("rt_contact", ""); set("rt_temp", ""); set("rt_check", "적합"); set("rt_approver", ""); set("rt_note", "");
+      document.getElementById("rt_form").classList.remove("hidden");
+      document.getElementById("rt_done").classList.add("hidden");
+      rtReasonChange();
+      openModal("shipReturnModal");
+    }
+    function rtOk() { return /단순 변심/.test(document.getElementById("rt_reason").value) && document.getElementById("rt_check").value === "적합"; }
+    function rtReasonChange() {
+      const el = document.getElementById("rt_rule"), ok = rtOk();
+      el.style.background = ok ? "#ecfdf5" : "#fff1f2"; el.style.border = "1px solid " + (ok ? "#a7f3d0" : "#fecdd3");
+      el.innerHTML = ok
+        ? "✅ <b>반환조직(단순 변심)</b>: 조직을 <b>재고로 되돌려 다시 판매</b>할 수 있게 합니다. 출하 정보는 '반품 이력'에 남기고, 출고대장 기록은 그대로 둡니다. 반환 관리 대장(QSP-121)에 기록하고 <b>반환처리기록서(QSP-121-F01)</b>를 바로 출력할 수 있습니다."
+        : "⛔ <b>단순 변심이 아니거나 반환 검사가 부적합</b>이면 반환조직으로 재고에 넣지 않습니다. 출하 기록은 그대로 두고 비고에 반품 사실을 남기며, <b>부적합 조직 대장(QSP-122)</b>에 '반환' 단계로 접수합니다.";
+      document.getElementById("rt_go").textContent = ok ? "반품 처리 (재고 복귀)" : "부적합으로 접수";
+    }
+    function executeReturn() {
+      const rows = rtRows; if (!rows.length) return;
+      const g = id => document.getElementById(id).value.trim();
+      const d = normDate(g("rt_date")) || todayDot();
+      const reason = g("rt_reason"), ok = rtOk(), by = currentUserName();
+      const clients = [...new Set(rows.map(r => r.client))];
+      beginJournal("shipreturn", currentProduct, `${rows.length}건 · ${clients.join(", ")} · 반품${ok ? "입고" : "(부적합)"} ${d} · ${rangeSummary(rows)}`);
       rows.forEach(r => journalRowPrev(r, [...SHIP_FIELDS, "note", "returnHist"]));
-      const by = currentUserName();
       const byClient = {};
       rows.forEach(r => {
         const h = { outDate: r.outDate, client: r.client, sample: r.sample || "", outPrice: r.outPrice || "", qty: r.qty || 1,
-          returnDate: d, reason: reason || "", by, at: Date.now(), outLedgerId: r.outLedgerId || "" };
+          returnDate: d, reason, by, at: Date.now(), outLedgerId: r.outLedgerId || "", restock: ok };
         (byClient[r.client] = byClient[r.client] || []).push({ r, h });
         r.returnHist = [...(Array.isArray(r.returnHist) ? r.returnHist : []), h];
-        const tag = `[반품 ${d} ← ${r.client} (출하 ${normDate(r.outDate)})${reason ? " " + reason : ""}]`;
+        const tag = ok ? `[반품 ${d} ← ${r.client} (출하 ${normDate(r.outDate)}) ${reason}]` : `[반품(부적합·재고 제외) ${d} ← ${r.client} ${reason}]`;
         r.note = r.note ? `${r.note} ${tag}` : tag;
-        Object.assign(r, { outDate: "", client: "", sample: "", outPrice: "", qty: 1, recipient: "", distRet: "", inspRet: "", returnDate: "", done: "", outLedgerId: "" });
+        if (ok) Object.assign(r, { outDate: "", client: "", sample: "", outPrice: "", qty: 1, recipient: "", distRet: "", inspRet: "", returnDate: "", done: "", outLedgerId: "" });
         selectedIds.delete(r.id);
       });
       endJournal();
       saveData();
-      // 반환 관리 대장 접수 (거래처·출하일별)
+      rtEntries = [];
       try {
         Object.entries(byClient).forEach(([client, xs]) => {
-          const reg = qmsReg("ret");
-          const e = { id: newId("q"), date: d, org: client, prod: currentProduct,
-            tissue: rangeSummary(xs.map(x => x.r)), qty: String(xs.reduce((a, x) => a + (Number(x.h.qty) || 1), 0)),
+          const tissue = rangeSummary(xs.map(x => x.r)), qty = String(xs.reduce((a, x) => a + (Number(x.h.qty) || 1), 0));
+          const e = { id: newId("q"), date: d, org: client, contact: g("rt_contact"), prod: currentProduct, tissue, qty,
             outDate: [...new Set(xs.map(x => normDate(x.h.outDate)))].join(", "),
-            reason: /유효/.test(reason) ? "유효기한 임박(6개월 이내)" : /사용/.test(reason) ? "사용하지 않음" : /포장|라벨|훼손/.test(reason) ? "포장·라벨 훼손" : reason ? "기타" : "",
-            check: "검사중", action: "재고 복귀", status: "접수", note: reason || "", by_: by, at_: Date.now() };
-          e.no = qmsNextNo(reg, d);
-          qmsWrite("ret", e);
+            reason: ok ? "사용하지 않음" : /유효/.test(reason) ? "유효기한 임박(6개월 이내)" : /포장|라벨/.test(reason) ? "포장·라벨 훼손" : /보관/.test(reason) ? "보관조건 이탈 의심" : "기타",
+            temp: g("rt_temp"), check: g("rt_check"), approver: g("rt_approver"), apDate: g("rt_approver") ? d : "",
+            action: ok ? "재고 복귀" : "부적합 처리", status: ok && g("rt_approver") ? "완료" : "접수", note: [reason, g("rt_note")].filter(Boolean).join(" · "), by_: by, at_: Date.now() };
+          e.no = qmsNextNo(qmsReg("ret"), d);
+          qmsWrite("ret", e); rtEntries.push(e);
+          if (!ok) {
+            const n = { id: newId("q"), date: d, prod: currentProduct, tissue, lot: [...new Set(xs.map(x => x.r.lot2).filter(Boolean))].join(", "), qty,
+              stage: "반환", content: `${client} 반품 · ${reason}${g("rt_check") === "부적합" ? " · 반환 검사 부적합" : ""}${g("rt_note") ? " · " + g("rt_note") : ""}`,
+              action: "처리 전", mfds: "아니오", status: "접수", note: `반환 ${e.no}`, by_: by, at_: Date.now() };
+            n.no = qmsNextNo(qmsReg("nc"), d);
+            qmsWrite("nc", n);
+          }
         });
-        qmsAudit("반품입고", currentProduct, `${rows.length}건 · ${clients.join(", ")} · ${d}`);
+        qmsAudit(ok ? "반품입고" : "반품(부적합)", currentProduct, `${rows.length}건 · ${clients.join(", ")} · ${d}`);
         qmsRefreshBadge();
       } catch (x) { console.error(x); }
-      flash(`반품입고 ${rows.length}건 처리 · 재고로 돌아갔습니다`);
+      document.getElementById("rt_form").classList.add("hidden");
+      document.getElementById("rt_done").classList.remove("hidden");
+      document.getElementById("rt_doneMsg").style.background = ok ? "#ecfdf5" : "#fff1f2";
+      document.getElementById("rt_doneMsg").innerHTML = ok
+        ? `✅ 반품입고 <b>${rows.length}건</b> 처리 · 재고로 돌아가 다시 출하할 수 있습니다.<br>반환 관리 대장 ${rtEntries.map(e => escHtml(e.no)).join(", ")} 에 기록했습니다.`
+        : `⛔ <b>${rows.length}건</b>을 재고에 넣지 않고 부적합 조직 대장에 접수했습니다. (반환 관리 대장 ${rtEntries.map(e => escHtml(e.no)).join(", ")})`;
+      renderTable();
+      flash(ok ? `반품입고 ${rows.length}건 처리 · 재고로 돌아갔습니다` : `반품 ${rows.length}건 부적합 접수`);
     }
+    function rtPrint(how) { rtEntries.forEach(e => sopOut(how, "QSP-121-F01", [e], "", e.no || e.date)); }
 
     // =========================================================================
     // 🎁 샘플 출하 병원 — 샘플로 나간 적이 있는 병원만, 출하(병원·출하일) 단위로
