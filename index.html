@@ -429,6 +429,24 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       <main class="p-main">
 
 <style>
+  #tbStepTabs .st { display:flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc; cursor:pointer; font-size:12px; color:#334155; }
+  #tbStepTabs .st b { font-size:13px; }
+  #tbStepTabs .st small { color:#64748b; font-size:10px; }
+  #tbStepTabs .st .n { background:#e11d48; color:#fff; border-radius:9999px; padding:0 6px; font-size:10px; font-weight:700; }
+  #tbStepTabs .st.on { background:#1e293b; color:#fff; border-color:#1e293b; }
+  #tbStepTabs .st.on small { color:#cbd5e1; }
+  #tbStepTabs .arrow { color:#94a3b8; align-self:center; font-size:12px; }
+  #tbStepTabs .st.box { margin-left:auto; background:#eef2ff; border-color:#a5b4fc; color:#1e1b4b; }
+  #tbStepPanel .sp { display:grid; grid-template-columns: minmax(260px,1.2fr) minmax(260px,1fr) minmax(260px,1.3fr); gap:10px; font-size:12px; }
+  #tbStepPanel .card { border:1px solid #e2e8f0; border-radius:10px; padding:8px 10px; background:#fbfdff; }
+  #tbStepPanel .card h4 { font-weight:800; color:#0f172a; margin-bottom:6px; font-size:12px; }
+  #tbStepPanel .act { display:inline-block; margin:0 4px 4px 0; padding:5px 10px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; font-weight:700; color:#1e293b; }
+  #tbStepPanel .act.main { color:#fff; border-color:transparent; }
+  #tbStepPanel .kv { display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px dashed #e2e8f0; }
+  #tbStepPanel .kv b.warn { color:#be123c; } #tbStepPanel .kv b.ok { color:#047857; }
+  #tbStepPanel .doc { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:2px 0; }
+  #tbStepPanel .doc button, #docBoxModal .db button { padding:1px 7px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; font-weight:600; white-space:nowrap; }
+  @media (max-width: 1100px) { #tbStepPanel .sp { grid-template-columns: 1fr; } }
   #view-tissue .tb-menu { position: relative; display: inline-block; }
   #view-tissue .tb-mbtn { background:#334155; color:#fff; padding:6px 12px; border-radius:6px; font-weight:600; }
   #view-tissue .tb-mbtn:hover, #view-tissue .tb-menu.open .tb-mbtn { background:#475569; }
@@ -455,6 +473,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     </div>
     <div class="flex items-center gap-2 text-xs">
       <button onclick="openTodo()" class="px-3 py-1.5 rounded font-bold" style="background:#f59e0b;color:#0f172a">📋 오늘 할 일 <span id="todoBadge" style="display:none;background:#e11d48;color:#fff;border-radius:9999px;padding:0 6px;margin-left:2px"></span></button>
+      <button onclick="openDocBox()" class="px-3 py-1.5 rounded font-bold" style="background:#e0e7ff;color:#1e1b4b">📂 서류함</button>
       <div class="tb-menu">
         <button type="button" class="tb-mbtn" onclick="tbMenu(this)">📚 기록·대장 ▾</button>
         <div class="tb-mpanel">
@@ -495,13 +514,19 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
   <!-- 제품 탭 & 액션 버튼 -->
   <div class="bg-white border-b border-slate-200 px-6 py-2.5 flex flex-wrap justify-between items-center gap-3 no-print">
     <div class="flex items-center gap-1.5 flex-wrap" id="productTabs"></div>
-    <div class="flex flex-wrap items-center gap-2">
+    <div id="tbOldActions" class="flex flex-wrap items-center gap-2" style="display:none">
       <button onclick="openInboundModal()" class="bg-orange-500 hover:bg-orange-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm">📥 1. 입고 자동화 (다중/개별 등록)</button>
       <button onclick="openOutboundModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm">🚚 2. 수주/출하<span class="admin-only"> (정상/샘플 지정)</span></button>
       <button onclick="openPrintPreview()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm">🖨️ 분배명세서 작성/출력</button>
       <button onclick="openReturnModal()" class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm">📋 3. 회수/이식자 자동 기입</button>
       <span class="text-slate-300 text-xs" title="대장·서식·조회·설정은 위쪽 [📚 기록·대장] [🔎 조회] [⚙️ 관리] 메뉴에 있습니다">ⓘ 다른 기능은 위쪽 메뉴</span>
     </div>
+  </div>
+
+  <!-- 업무 단계 (SOP 흐름) -->
+  <div id="tbSteps" class="no-print" style="background:#fff;border-bottom:1px solid #e2e8f0;padding:8px 24px 10px">
+    <div id="tbStepTabs" style="display:flex;gap:6px;flex-wrap:wrap;align-items:stretch"></div>
+    <div id="tbStepPanel" style="margin-top:8px"></div>
   </div>
 
   <!-- 검색 필터 & 탭별 기본값 바 -->
@@ -1004,6 +1029,25 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
           <button onclick="closeModal('shipReturnModal')" class="px-3 py-2 bg-slate-100 rounded font-semibold">닫기</button>
         </div>
       </div>
+    </div>
+  </div>
+  <!-- 📂 서류함: SOP 서식별 작성 현황 · 자동 채움 출력 · 빈 서식 -->
+  <div id="docBoxModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
+    <div class="bg-white rounded-xl shadow-2xl w-full p-5 text-xs" style="max-width:1100px">
+      <div class="flex justify-between items-center border-b pb-3 mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">📂 서류함 · SOP 서식</h3>
+          <p class="text-slate-500 mt-0.5">서식마다 이번 달 작성 현황을 보고, 사이트 기록으로 <b>자동 채워 출력</b>하거나 수기용 <b>빈 서식</b>을 인쇄·저장합니다.</p>
+        </div>
+        <button onclick="closeModal('docBoxModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="font-bold">기준 월</span><input id="db_month" oninput="renderDocBox()" class="border rounded px-2 py-1 font-mono" style="width:90px">
+        <input id="db_q" oninput="renderDocBox()" placeholder="서식번호·이름 검색 (예: 반환, 115)" class="border rounded px-2 py-1" style="width:240px">
+        <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="db_need" onchange="renderDocBox()"> 작성 필요만</label>
+      </div>
+      <div id="db_need_box" class="mb-3"></div>
+      <div id="db_out"></div>
     </div>
   </div>
   <div id="userModal" class="fixed inset-0 bg-black/50 hidden items-start justify-center z-50 overflow-y-auto py-6 no-print">
@@ -2104,6 +2148,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     function goPage(p) { sheetPage = p; renderTable(false); document.querySelector("#view-tissue .table-container").scrollTop = 0; }
 
     function renderTable(updateTabsCount = true) {
+      tbRenderStepsSoon();
       if (updateTabsCount) renderTabs();
       if (!SHEET_COLS[sheetView]) sheetView = "stock";
       const tbody = document.getElementById("sheetBody");
@@ -3108,6 +3153,178 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       renderUsers();
     }
     // ---------- 메뉴 · 선택 작업줄 ----------
+
+    // =========================================================================
+    // 업무 단계(SOP 흐름) 화면 + 📂 서류함
+    //   ① 입고 → ② 보관 → ③ 출하 → ④ 사후 관리 → ⑤ 정기 업무,  서류함은 메뉴 하나
+    // =========================================================================
+    const SOP_TITLES = {"QSP-102-F01":"서명등록부","QSP-103-F01":"문서 제·개정 관리대장","QSP-103-F02":"외부출처문서관리대장","QSP-103-F03":"문서 및 문서양식 개정이력대장","QSP-103-F04":"문서 폐기 관리대장",
+      "QSP-105-F01":"연간 교육훈련 계획서","QSP-105-F02":"교육결과보고서","QSP-105-F03":"교육이수보고서","QSP-105-F04":"교육종합평가표","QSP-106-F01":"자율점검계획서","QSP-106-F02":"자율점검 체크리스트","QSP-106-F03":"자율점검결과보고서",
+      "QSP-107-F01":"시정 및 예방조치 기록서","QSP-108-F01":"직원 건강검진 기록서","QSP-109-F01":"인체조직 해외제조원 평가서","QSP-110-F01":"수입 조직 관리대장(완제품)","QSP-111-F01":"인체조직 입고대장","QSP-111-F02":"인체조직 출고대장(완제품)",
+      "QSP-111-F03":"완제품 조직 입고검사기록서","QSP-113-F01":"일탈보고서","QSP-114-F01":"부자재 관리대장","QSP-115-F01":"기계·설비 이력카드","QSP-115-F02":"기계·설비 정비대장","QSP-115-F03":"온·습도 관리 점검표","QSP-116-F01":"년간 교정점검계획표",
+      "QSP-117-F01":"관리구역 청소 및 방충 방서 점검일지","QSP-120-F01":"분배명세서","QSP-120-F02":"분배요청서","QSP-121-F01":"반환처리기록서","QSP-121-F02":"조직회수계획서","QSP-121-F03":"조직회수 결과보고서","QSP-121-F04":"월 조직 반환대장",
+      "QSP-122-F01":"부적합 조직 관리대장","QSP-122-F02":"부적합 조직 평가의뢰서","QSP-122-F03":"부적합 조직 처리 결과보고서","QSP-122-F04":"부적합 조직 보고서","QSP-122-F05":"반환 조직 인수인계서","QSP-123-F01":"불만사항 관리대장",
+      "QSP-123-F02":"불만발생보고서","QSP-123-F03":"불만조사보고서","QSP-123-F04":"불만처리결과보고서","QSP-125-F01":"변경요청서","QSP-125-F02":"변경보고서","QSP-126-F01":"DONOR ACCEPTANCE CRITERIA","QSP-127-F01":"일탈목록표","QSP-127-F02":"일탈보고서","QSP-127-F03":"변경검토서"};
+    // 사이트의 입고·출고 대장으로 만드는 서식
+    const DOC_LEDGER = { "QSP-111-F01": "inbound", "QSP-111-F02": "outbound", "QSP-111-F03": "inspection" };
+    const DOC_STEP = { "QSP-109": "in", "QSP-110": "in", "QSP-111-F01": "in", "QSP-111-F03": "in", "QSP-111-F02": "out", "QSP-120": "out",
+      "QSP-113": "keep", "QSP-114": "keep", "QSP-115": "keep", "QSP-116": "keep", "QSP-117": "keep",
+      "QSP-121": "after", "QSP-122": "after", "QSP-123": "after" };
+    const TB_STEPS = [
+      { k: "in", icon: "📥", name: "입고", sop: "QSP-109~112", view: "stock", regs: ["supplier"],
+        desc: "공급처에서 받은 조직을 등록하면 입고대장·입고검사기록서가 자동으로 만들어집니다.",
+        acts: [["📥 입고 등록", "openInboundModal()", "#f97316"], ["📚 입고대장", "openLedgerModal('inbound')"], ["🔍 입고검사기록서", "openLedgerModal('inspection')"], ["🏭 공급처·수입승인", "openQmsModal('supplier')"]],
+        docs: ["QSP-111-F01", "QSP-111-F03", "QSP-110-F01", "QSP-109-F01"] },
+      { k: "keep", icon: "🌡️", name: "보관", sop: "QSP-113~117", view: "stock", regs: ["env", "clean", "equip", "stocktake"],
+        desc: "재고·유효기간과 보관실 온·습도, 청소, 장비를 관리합니다. 월간 점검표는 한 달 치를 한 번에 출력합니다.",
+        acts: [["🌡️ 온·습도 점검", "openQmsModal('env')", "#0891b2"], ["🧹 청소·방충방서", "openQmsModal('clean')"], ["🛠️ 장비·검교정", "openQmsModal('equip')"], ["📦 재고 실사", "openModal('stModal')"], ["⏳ 유효기간순 정렬", "setSheetView('stock');sortStockByExp()"]],
+        docs: ["QSP-115-F03", "QSP-117-F01", "QSP-115-F01", "QSP-115-F02", "QSP-116-F01", "QSP-114-F01"] },
+      { k: "out", icon: "🚚", name: "출하", sop: "QSP-120", view: "stock", regs: ["req"],
+        desc: "분배 요청을 받고, 재고에서 출하할 번호를 선택해 출하하면 출고대장이 자동으로 쌓이고 분배명세서를 바로 출력합니다.",
+        acts: [["📝 분배요청 접수", "openQmsModal('req')"], ["🚚 출하 (선택한 재고)", "openOutboundModal()", "#2563eb"], ["🖨️ 분배명세서", "openPrintPreview()", "#4f46e5"], ["📚 출고대장", "openLedgerModal('outbound')"], ["🏛️ 통합시스템 엑셀", "openKtssModal()"]],
+        docs: ["QSP-120-F02", "QSP-120-F01", "QSP-111-F02"] },
+      { k: "after", icon: "📋", name: "사후 관리", sop: "QSP-121~124", view: "shipped", regs: ["ret", "recall", "nc", "complaint", "ae"],
+        desc: "이식결과기록서 회수(출하 후 1개월), 반품(단순 변심만 재고 복귀), 회수, 부적합, 불만, 부작용을 처리합니다.",
+        acts: [["📋 회수/이식자 기입", "openReturnModal()", "#0d9488"], ["↩️ 반품 (출하 내역에서 선택 후)", "returnShipment()"], ["🚨 회수", "openQmsModal('recall')"], ["⛔ 부적합", "openQmsModal('nc')"], ["💬 불만", "openQmsModal('complaint')"], ["⚠️ 부작용", "openQmsModal('ae')"], ["🧭 Lot 추적", "qmsTraceLot('')"]],
+        docs: ["QSP-121-F01", "QSP-121-F04", "QSP-121-F02", "QSP-121-F03", "QSP-122-F01", "QSP-122-F05", "QSP-123-F01", "QSP-123-F02"] },
+      { k: "routine", icon: "🗓️", name: "정기 업무", sop: "QSP-102~108·125·127", view: null, regs: ["edu", "audit", "health", "doc", "change", "dev", "capa"],
+        desc: "교육훈련, 자율점검, 건강검진, 문서 제·개정, 변경관리, 일탈, 시정·예방조치. 기한이 다가오면 여기와 '오늘 할 일'에 표시됩니다.",
+        acts: [["🎓 교육훈련", "openQmsModal('edu')"], ["✅ 자율점검", "openQmsModal('audit')"], ["🩺 건강검진", "openQmsModal('health')"], ["📑 문서 제·개정", "openQmsModal('doc')"], ["🔄 변경관리", "openQmsModal('change')"], ["⚡ 일탈", "openQmsModal('dev')"], ["🛡️ 시정·예방조치", "openQmsModal('capa')"]],
+        docs: ["QSP-105-F01", "QSP-105-F02", "QSP-106-F01", "QSP-106-F03", "QSP-108-F01", "QSP-103-F01", "QSP-125-F01", "QSP-127-F01", "QSP-107-F01", "QSP-102-F01"] }
+    ];
+    let tbStep = (() => { try { return localStorage.getItem("UAN_TB_STEP") || "out"; } catch (e) { return "out"; } })();
+    function docRegsOf(code) { return Object.entries(SOP_MAP).filter(([, a]) => a.some(s => s.code === code)).map(([k]) => k); }
+    function docSpec(code) { for (const [k, a] of Object.entries(SOP_MAP)) { const i = a.findIndex(s => s.code === code); if (i >= 0) return { k, i, s: a[i] }; } return null; }
+    // 이번 달 기록 수 (대장 기록 기준)
+    function docCount(code, month) {
+      if (DOC_LEDGER[code]) { const kind = kindOfTab(DOC_LEDGER[code]); return Object.values(ledgerData[kind] || {}).filter(e => e && (!month || e.month === month || normDate(e.date || e.inDate || "").startsWith(month))).length; }
+      if (code === "QSP-120-F01") return Object.values(ledgerData.outbound || {}).filter(e => e && (!month || e.month === month)).length;
+      const d = docSpec(code); if (!d) return null;
+      return qmsEntries(d.k).filter(e => !month || normDate(e.date || e.plan || "").startsWith(month)).length;
+    }
+    // 이번 달 꼭 있어야 하는 서식 (월간 점검표 등)
+    const DOC_MONTHLY_REQUIRED = { "QSP-115-F03": "온·습도는 매일(근무일) 기록", "QSP-117-F01": "청소·방충방서 점검 매월 기록" };
+    function docOpen(code) {
+      if (DOC_LEDGER[code]) return openLedgerModal(DOC_LEDGER[code]);
+      if (code === "QSP-120-F01") return openPrintPreview();
+      const d = docSpec(code); if (d) return openQmsModal(d.k);
+      return sopOut("print", code, [], "", "빈서식");
+    }
+    function docFill(code) {
+      if (DOC_LEDGER[code]) return openLedgerModal(DOC_LEDGER[code]);
+      if (code === "QSP-120-F01") return openPrintPreview();
+      const d = docSpec(code); if (d) return openSopModal(d.k);
+      return sopOut("print", code, [], "", "빈서식");
+    }
+    function docBlank(how, code) { sopOut(how, code, [], "", "빈서식"); }
+    function docFillLabel(code) { return DOC_LEDGER[code] || code === "QSP-120-F01" ? "대장에서 출력" : docSpec(code) ? "기록으로 채워 출력" : ""; }
+
+    function stepStats(st) {
+      const t = qmsTodo(), m = todayDot().slice(0, 7), rows = qAllRows();
+      const dueN = t.regDue.filter(x => st.regs.includes(x.reg.k));
+      const open = k => { const reg = qmsReg(k); return qmsEntries(k).filter(e => !qmsDone(reg, e)).length; };
+      const kv = [];
+      if (st.k === "in") {
+        kv.push(["이번 달 입고", rows.filter(({ r }) => normDate(r.inDate || "").startsWith(m)).length + "건"]);
+        kv.push(["이번 달 입고검사기록서", docCount("QSP-111-F03", m) + "건"]);
+        kv.push(["재고 (전 제품)", rows.filter(({ r }) => !isShipped(r)).length + "건"]);
+      } else if (st.k === "keep") {
+        const envDays = new Set(qmsEntries("env").filter(e => normDate(e.date || "").startsWith(m)).map(e => normDate(e.date))).size;
+        kv.push(["이번 달 온·습도 기록", envDays + "일", envDays ? "ok" : "warn"]);
+        kv.push(["이번 달 청소·방충방서", docCount("QSP-117-F01", m) + "회", docCount("QSP-117-F01", m) ? "ok" : "warn"]);
+        kv.push(["유효기간 지난 재고", t.expired.length + "건", t.expired.length ? "warn" : "ok"]);
+        kv.push(["유효기간 1개월 미만", t.exp1.length + "건", t.exp1.length ? "warn" : ""]);
+        kv.push(["최근 7일 온·습도 경고", t.envBad.length + "건", t.envBad.length ? "warn" : "ok"]);
+      } else if (st.k === "out") {
+        kv.push(["분배요청 처리 대기", open("req") + "건", open("req") ? "warn" : "ok"]);
+        kv.push(["이번 달 출하", rows.filter(({ r }) => isShipped(r) && normDate(r.outDate || "").startsWith(m)).length + "건"]);
+        kv.push(["이번 달 출고대장", docCount("QSP-111-F02", m) + "줄"]);
+      } else if (st.k === "after") {
+        kv.push(["이식결과기록서 기한 지남", t.overdue.length + "건", t.overdue.length ? "warn" : "ok"]);
+        kv.push(["이식결과기록서 미회수", t.pendRet.length + "건"]);
+        [["ret", "반환"], ["recall", "회수"], ["nc", "부적합"], ["complaint", "불만"], ["ae", "부작용"]].forEach(([k, n]) => { const o = open(k); kv.push([`처리 중인 ${n}`, o + "건", o ? "warn" : ""]); });
+      } else {
+        const y = m.slice(0, 4);
+        kv.push([`${y}년 교육 기록`, qmsEntries("edu").filter(e => normDate(e.date || e.plan || "").startsWith(y)).length + "건"]);
+        kv.push([`${y}년 자율점검`, qmsEntries("audit").filter(e => normDate(e.date || e.plan || "").startsWith(y)).length + "건"]);
+        kv.push([`${y}년 건강검진`, qmsEntries("health").filter(e => normDate(e.date || "").startsWith(y)).length + "건"]);
+        [["change", "변경"], ["dev", "일탈"], ["capa", "시정·예방"]].forEach(([k, n]) => { const o = open(k); kv.push([`처리 중인 ${n}`, o + "건", o ? "warn" : ""]); });
+      }
+      dueN.forEach(x => kv.push([`⏰ ${x.reg.name} ${x.e.no || ""} ${x.d.what}`, x.n < 0 ? `${-x.n}일 지남` : `D-${x.n}`, x.n < 0 ? "warn" : ""]));
+      const alert = (st.k === "keep" ? t.expired.length + t.envBad.length : st.k === "after" ? t.overdue.length : 0) + dueN.filter(x => x.n < 0).length
+        + (st.k === "out" ? open("req") : 0);
+      return { kv, alert };
+    }
+    function tbSetStep(k) {
+      tbStep = k; try { localStorage.setItem("UAN_TB_STEP", k); } catch (e) {}
+      const st = TB_STEPS.find(x => x.k === k);
+      if (st && st.view && typeof sheetView !== "undefined" && sheetView !== st.view) setSheetView(st.view);
+      tbRenderSteps();
+    }
+    let tbStepsTimer = null;
+    function tbRenderStepsSoon() { clearTimeout(tbStepsTimer); tbStepsTimer = setTimeout(tbRenderSteps, 150); }
+    function tbRenderSteps() {
+      const tabs = document.getElementById("tbStepTabs"); if (!tabs) return;
+      let stats = {};
+      try { TB_STEPS.forEach(st => stats[st.k] = stepStats(st)); } catch (x) { console.warn(x); return; }
+      tabs.innerHTML = TB_STEPS.map((st, i) => `${i ? '<span class="arrow">▶</span>' : ""}<div class="st ${st.k === tbStep ? "on" : ""}" onclick="tbSetStep('${st.k}')">
+          <span>${st.icon}</span><span><b>${i + 1}. ${st.name}</b><br><small>${st.sop}</small></span>${stats[st.k].alert ? `<span class="n">${stats[st.k].alert}</span>` : ""}</div>`).join("")
+        + `<div class="st box" onclick="openDocBox()"><span>📂</span><span><b>서류함</b><br><small>SOP 서식 47종</small></span></div>`;
+      const st = TB_STEPS.find(x => x.k === tbStep) || TB_STEPS[2];
+      const S = stats[st.k];
+      const doc = c => `<div class="doc"><span><span class="font-mono text-slate-500">${c}</span> ${escHtml(SOP_TITLES[c] || "")}</span><span>
+          ${docFillLabel(c) ? `<button onclick="docFill('${c}')" title="${docFillLabel(c)}">📄 채워 출력</button>` : ""}
+          <button onclick="docBlank('print','${c}')" title="수기 작성용 빈 서식">🖨️ 빈 서식</button></span></div>`;
+      document.getElementById("tbStepPanel").innerHTML = `<div class="sp">
+        <div class="card"><h4>${st.icon} ${st.name} <span class="text-slate-400 font-normal">${st.sop}</span></h4>
+          <p class="text-slate-600 mb-2">${st.desc}</p>
+          ${st.acts.map(([l, on, c]) => `<button class="act ${c ? "main" : ""}" style="${c ? `background:${c}` : ""}" onclick="${on}">${l}</button>`).join("")}</div>
+        <div class="card"><h4>📊 현황 (${todayDot().slice(0, 7)})</h4>${S.kv.map(([a, b, c]) => `<div class="kv"><span>${escHtml(a)}</span><b class="${c || ""}">${escHtml(b)}</b></div>`).join("")}</div>
+        <div class="card"><h4>📄 이 단계 서류 <button onclick="openDocBox('${st.k}')" style="float:right;font-weight:600;color:#4338ca">서류함 전체 →</button></h4>${st.docs.map(doc).join("")}</div>
+      </div>`;
+    }
+
+    // ---------- 📂 서류함 ----------
+    let docBoxStep = "";
+    function openDocBox(step) {
+      qmsStartSync();
+      docBoxStep = step || "";
+      const m = document.getElementById("db_month"); if (!m.value) m.value = todayDot().slice(0, 7);
+      document.getElementById("db_q").value = "";
+      openModal("docBoxModal");
+      renderDocBox();
+    }
+    function docStepOf(code) { return DOC_STEP[code] || DOC_STEP[code.slice(0, 7)] || "routine"; }
+    function renderDocBox() {
+      const month = normDate(document.getElementById("db_month").value.trim() + ".01").slice(0, 7) || todayDot().slice(0, 7);
+      const q = document.getElementById("db_q").value.trim().toLowerCase();
+      const onlyNeed = document.getElementById("db_need").checked;
+      const t = qmsTodo();
+      // 작성 필요
+      const need = [];
+      Object.entries(DOC_MONTHLY_REQUIRED).forEach(([c, why]) => { if (!docCount(c, month)) need.push({ c, why: `${month} 기록 없음 · ${why}` }); });
+      t.regDue.forEach(x => { const sp = (SOP_MAP[x.reg.k] || [])[0]; need.push({ c: sp ? sp.code : x.reg.doc, why: `${x.reg.name} ${x.e.no || ""} ${x.d.what} ${x.n < 0 ? -x.n + "일 지남" : "D-" + x.n}`, k: x.reg.k }); });
+      if (t.overdue.length) need.push({ c: "이식결과기록서", why: `출하 후 1개월 지난 미회수 ${t.overdue.length}건`, act: "closeModal('docBoxModal');openTodo()" });
+      const needCodes = new Set(need.map(x => x.c));
+      document.getElementById("db_need_box").innerHTML = need.length ? `<div class="rounded-lg p-2.5" style="background:#fff7ed;border:1px solid #fdba74">
+          <b style="color:#9a3412">✍️ 작성 필요 ${need.length}건</b>
+          ${need.map(x => `<div style="cursor:pointer;padding:1px 0" onclick="${x.act || (x.k ? `openQmsModal('${x.k}')` : `docOpen('${x.c}')`)}">· <span class="font-mono">${escHtml(x.c)}</span> ${escHtml(SOP_TITLES[x.c] || "")} — ${escHtml(x.why)}</div>`).join("")}</div>`
+        : `<div class="rounded-lg p-2.5" style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46">✅ ${month} 기준 작성이 밀린 서식이 없습니다.</div>`;
+      const names = { in: "① 입고", keep: "② 보관", out: "③ 출하", after: "④ 사후 관리", routine: "⑤ 정기 업무" };
+      const codes = Object.keys(SOP_TITLES).filter(c => (!q || (c + SOP_TITLES[c]).toLowerCase().includes(q)) && (!onlyNeed || needCodes.has(c)));
+      const groups = ["in", "keep", "out", "after", "routine"].map(k => [k, codes.filter(c => docStepOf(c) === k)]).filter(([, a]) => a.length);
+      document.getElementById("db_out").innerHTML = groups.map(([k, cs]) => `<details ${!docBoxStep || docBoxStep === k || q || onlyNeed ? "open" : ""} class="border rounded-lg mb-2">
+          <summary class="p-2 font-bold cursor-pointer" style="background:#f8fafc">${names[k]} <span class="text-slate-400 font-normal">${cs.length}종</span></summary>
+          <table class="w-full db"><thead><tr class="text-slate-500" style="background:#f1f5f9"><th class="p-1.5 text-left">서식번호</th><th class="p-1.5 text-left">서식명</th><th class="p-1.5 text-left">연결</th><th class="p-1.5 text-right">${month} 기록</th><th class="p-1.5 text-right">전체</th><th></th></tr></thead><tbody>
+          ${cs.map(c => {
+            const d = docSpec(c), led = DOC_LEDGER[c] || c === "QSP-120-F01";
+            const link = led ? (c === "QSP-120-F01" ? "분배명세서" : "입고·출고 대장") : d ? qmsReg(d.k).name + (sopIsList(d.s) ? (d.s.monthly ? " (월 목록)" : d.s.yearly ? " (연 목록)" : " (목록)") : " (건별)") : "빈 서식만";
+            const nm = docCount(c, month), na = docCount(c, "");
+            return `<tr class="border-t ${needCodes.has(c) ? "" : ""}" style="${needCodes.has(c) ? "background:#fff7ed" : ""}"><td class="p-1.5 font-mono whitespace-nowrap">${c}</td><td class="p-1.5 font-semibold">${escHtml(SOP_TITLES[c])}</td>
+              <td class="p-1.5 text-slate-500">${escHtml(link)}</td><td class="p-1.5 text-right font-bold">${nm == null ? "-" : nm}</td><td class="p-1.5 text-right text-slate-500">${na == null ? "-" : na}</td>
+              <td class="p-1.5 text-right whitespace-nowrap">${led || d ? `<button onclick="docOpen('${c}')">✏️ 기록</button> <button onclick="docFill('${c}')">📄 채워 출력</button> ` : ""}<button onclick="docBlank('print','${c}')">🖨️ 빈 서식</button> <button onclick="docBlank('docx','${c}')">💾 Word</button></td></tr>`;
+          }).join("")}</tbody></table></details>`).join("") || `<div class="p-3 text-slate-500">맞는 서식이 없습니다.</div>`;
+    }
     function tbMenu(btn) {
       const m = btn.closest(".tb-menu"), was = m.classList.contains("open");
       document.querySelectorAll("#view-tissue .tb-menu.open").forEach(x => x.classList.remove("open"));
@@ -6283,6 +6500,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       return { quarantine, expired, exp1, exp6, pendRet, overdue, regDue, envBad };
     }
     function qmsRefreshBadge() {
+      tbRenderStepsSoon();
       const b = document.getElementById("todoBadge");
       if (!b) return;
       try {
