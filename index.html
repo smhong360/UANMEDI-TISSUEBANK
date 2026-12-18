@@ -429,6 +429,46 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       <main class="p-main">
 
 <style>
+  /* ---------- 왼쪽 메뉴 + 대시보드 레이아웃 ---------- */
+  #tbLayout { display:flex; align-items:stretch; min-height:100vh; background:#f4f6f9; }
+  #tbSide { width:228px; flex:0 0 228px; background:#0f2a4a; color:#cbd5e1; padding:16px 12px 24px; position:sticky; top:0; height:100vh; overflow-y:auto; font-size:13px; }
+  #tbSide .brand { color:#fff; font-weight:800; font-size:16px; margin:0 6px 14px; }
+  #tbSide .brand small { display:block; font-size:11px; color:#7dd3fc; font-weight:500; }
+  #tbSide .sec { font-size:11px; color:#7b8aa0; margin:14px 8px 4px; letter-spacing:.04em; }
+  #tbSide a { display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-radius:8px; cursor:pointer; color:#dbe3ee; }
+  #tbSide a:hover { background:#16385f; }
+  #tbSide a.on { background:#2563eb; color:#fff; font-weight:700; }
+  #tbSide .b { background:#e11d48; color:#fff; border-radius:9999px; padding:0 7px; font-size:11px; font-weight:700; }
+  #tbSide .b:empty { display:none; }
+  #tbMain { flex:1; min-width:0; }
+  #tbHead { background:#fff !important; color:#0f172a !important; border-bottom:1px solid #e5e9f0; box-shadow:none !important; }
+  #tbHeadMenus { display:none !important; }
+  #tbHead #syncBadge { color:#92400e !important; background:#fef3c7 !important; border-color:#fcd34d !important; }
+  #tbStepTabs { display:none !important; }
+  #tbSteps { padding-top:10px !important; }
+  #view-tissue.tb-home .tb-work { display:none !important; }
+  #view-tissue:not(.tb-home) #tbHome { display:none; }
+  #tbHome { padding:20px 24px 40px; font-size:13px; }
+  #tbHome .row { display:grid; gap:14px; margin-bottom:16px; }
+  #tbHome .kpi { background:#fff; border:1px solid #e5e9f0; border-radius:12px; padding:14px 16px; }
+  #tbHome .kpi span { color:#64748b; font-size:12px; } #tbHome .kpi b { display:block; font-size:26px; margin-top:2px; color:#0f172a; }
+  #tbHome .kpi b.warn { color:#e11d48; } #tbHome .kpi b.mid { color:#d97706; }
+  #tbHome .stc { background:#fff; border:1px solid #e5e9f0; border-radius:14px; padding:14px 16px; cursor:pointer; position:relative; }
+  #tbHome .stc:hover { border-color:#93c5fd; box-shadow:0 2px 8px rgba(37,99,235,.08); }
+  #tbHome .stc h3 { font-size:15px; font-weight:800; margin:4px 0 2px; } #tbHome .stc small { color:#64748b; display:block; line-height:1.6; }
+  #tbHome .stc .n { position:absolute; right:12px; top:12px; background:#fee2e2; color:#b91c1c; border-radius:9999px; padding:1px 9px; font-weight:700; font-size:12px; }
+  #tbHome .stc .acts { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; }
+  #tbHome .stc .acts button { background:#eef4ff; color:#1d4ed8; border-radius:6px; padding:4px 8px; font-size:12px; font-weight:700; }
+  #tbHome .card { background:#fff; border:1px solid #e5e9f0; border-radius:14px; padding:14px 18px; }
+  #tbHome .card h2 { font-size:15px; font-weight:800; margin-bottom:8px; }
+  #tbHome .li { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed #e5e7eb; cursor:pointer; }
+  #tbHome .li:last-child { border-bottom:0; } #tbHome .li b.warn { color:#be123c; } #tbHome .li b.ok { color:#047857; }
+  #tbHome table th { font-size:12px; color:#64748b; text-align:left; padding:8px; border-bottom:1px solid #eef2f6; }
+  #tbHome table td { padding:8px; border-bottom:1px solid #f1f5f9; }
+  #tbHome table tr.go { cursor:pointer; } #tbHome table tr.go:hover td { background:#f8fafc; }
+  #tbHome .qbtn { padding:8px 14px; border-radius:8px; font-weight:700; border:1px solid #d6dde6; background:#fff; }
+  @media (max-width: 900px) { #tbSide { display:none; } }
+  @media print { #tbSide, #tbHome { display:none !important; } #tbLayout { display:block; background:none; } }
   #tbStepTabs .st { display:flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc; cursor:pointer; font-size:12px; color:#334155; }
   #tbStepTabs .st b { font-size:13px; }
   #tbStepTabs .st small { color:#64748b; font-size:10px; }
@@ -464,14 +504,47 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
 <section id="view-tissue" class="text-slate-800" data-pane="tissue" hidden>
 
 
+  <div id="tbLayout">
+  <aside id="tbSide" class="no-print">
+    <div class="brand">유안메디 조직은행<small>Tissue Bank Manager</small></div>
+    <a data-step="home" onclick="tbSetStep('home')">🏠 홈 · 대시보드 <span class="b" id="sideTodo"></span></a>
+    <div class="sec">업무 단계</div>
+    <a data-step="in" onclick="tbSetStep('in')">📥 1. 입고 <span class="b" data-n="in"></span></a>
+    <a data-step="keep" onclick="tbSetStep('keep')">🌡️ 2. 보관 <span class="b" data-n="keep"></span></a>
+    <a data-step="out" onclick="tbSetStep('out')">🚚 3. 출하 <span class="b" data-n="out"></span></a>
+    <a data-step="after" onclick="tbSetStep('after')">📋 4. 사후 관리 <span class="b" data-n="after"></span></a>
+    <a data-step="routine" onclick="tbSetStep('routine')">🗓️ 5. 정기 업무 <span class="b" data-n="routine"></span></a>
+    <div class="sec">문서 · 대장</div>
+    <a onclick="openDocBox()">📂 서류함 (SOP 서식)</a>
+    <a onclick="openLedgerModal()">📚 입고·출고 대장</a>
+    <a onclick="openQmsModal()">🗂️ 품질관리 대장</a>
+    <a onclick="openKtssModal()">🏛️ 통합시스템 엑셀</a>
+    <a onclick="openModal('rpModal');renderReport()">📊 보고 집계</a>
+    <a onclick="exportToExcel()">⬇️ 시트 엑셀 다운로드</a>
+    <div class="sec">조회</div>
+    <a onclick="openTodo()">📋 오늘 할 일 (상세)</a>
+    <a onclick="openFindShipModal()">🔎 조직번호로 출하처 찾기</a>
+    <a onclick="qmsTraceLot('')">🧭 제조번호(Lot) 추적</a>
+    <a onclick="openModal('stModal')">📦 재고 실사</a>
+    <a class="admin-only" onclick="openSampleShipModal()">🎁 샘플 출하 병원</a>
+    <div class="sec">관리</div>
+    <a onclick="openHistoryModal()">↩️ 작업 이력 · 취소</a>
+    <a onclick="tbToggleMeta()">🏷️ 탭 기본값 보이기/숨기기</a>
+    <a class="admin-only" onclick="openUserModal()">👥 사용자 관리</a>
+    <a class="admin-only" onclick="openImportShip()">📥 과거 출하 가져오기</a>
+    <a class="admin-only" onclick="openModal('settingsModal')">🔗 실시간 공유 · 설정</a>
+    <a onclick="exportAudit()">🧾 감사 기록 엑셀</a>
+    <a class="admin-only" onclick="downloadBackup()">💾 전체 백업</a>
+  </aside>
+  <div id="tbMain">
   <!-- 상단바 -->
-  <header class="bg-slate-900 text-white px-6 py-2.5 flex flex-wrap justify-between items-center gap-4 shadow-md no-print">
+  <header id="tbHead" class="bg-slate-900 text-white px-6 py-2.5 flex flex-wrap justify-between items-center gap-4 shadow-md no-print">
     <div class="flex items-center gap-3">
       <span class="text-lg font-bold">📦 유안메디 분배명세서 & 제품 추적 관리 시스템</span>
       <span id="roleBadge" class="text-xs"></span>
       <span id="syncBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">로컬 저장 모드</span>
     </div>
-    <div class="flex items-center gap-2 text-xs">
+    <div id="tbHeadMenus" class="flex items-center gap-2 text-xs">
       <button onclick="openTodo()" class="px-3 py-1.5 rounded font-bold" style="background:#f59e0b;color:#0f172a">📋 오늘 할 일 <span id="todoBadge" style="display:none;background:#e11d48;color:#fff;border-radius:9999px;padding:0 6px;margin-left:2px"></span></button>
       <button onclick="openDocBox()" class="px-3 py-1.5 rounded font-bold" style="background:#e0e7ff;color:#1e1b4b">📂 서류함</button>
       <div class="tb-menu">
@@ -512,7 +585,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
   </header>
 
   <!-- 제품 탭 & 액션 버튼 -->
-  <div class="bg-white border-b border-slate-200 px-6 py-2.5 flex flex-wrap justify-between items-center gap-3 no-print">
+  <div class="tb-work bg-white border-b border-slate-200 px-6 py-2.5 flex flex-wrap justify-between items-center gap-3 no-print">
     <div class="flex items-center gap-1.5 flex-wrap" id="productTabs"></div>
     <div id="tbOldActions" class="flex flex-wrap items-center gap-2" style="display:none">
       <button onclick="openInboundModal()" class="bg-orange-500 hover:bg-orange-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm">📥 1. 입고 자동화 (다중/개별 등록)</button>
@@ -524,13 +597,13 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
   </div>
 
   <!-- 업무 단계 (SOP 흐름) -->
-  <div id="tbSteps" class="no-print" style="background:#fff;border-bottom:1px solid #e2e8f0;padding:8px 24px 10px">
+  <div id="tbSteps" class="tb-work no-print" style="background:#fff;border-bottom:1px solid #e2e8f0;padding:8px 24px 10px">
     <div id="tbStepTabs" style="display:flex;gap:6px;flex-wrap:wrap;align-items:stretch"></div>
     <div id="tbStepPanel" style="margin-top:8px"></div>
   </div>
 
   <!-- 검색 필터 & 탭별 기본값 바 -->
-  <div class="px-6 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2 text-xs no-print">
+  <div class="tb-work px-6 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2 text-xs no-print">
     <div class="flex flex-wrap items-center gap-2">
       <div class="flex items-center bg-white border border-slate-300 rounded px-2 py-1">
         <span class="text-slate-400 mr-1">🔍</span>
@@ -561,7 +634,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
   </div>
 
   <!-- ✅ 체크한 번호부터 N개 선택 & 일괄 입력 바 -->
-  <div class="px-6 py-2 bg-blue-50/80 border-b border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
+  <div class="tb-work px-6 py-2 bg-blue-50/80 border-b border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
     <div class="flex flex-wrap items-center gap-1.5">
       <span class="font-bold text-blue-900" title="재고 목록에서 번호 하나를 체크한 뒤 누르면, 그 번호부터 아래로 남은 재고만 골라 선택합니다 (출하된 번호는 건너뜀)">✅ 체크한 번호부터:</span>
       <button onclick="selectFromChecked(1)" class="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded font-semibold">1개</button>
@@ -592,8 +665,10 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     </div>
   </div>
 
+  <!-- 🏠 홈 대시보드 -->
+  <div id="tbHome" class="no-print"></div>
   <!-- 메인 시트 -->
-  <div class="px-6 py-2.5 no-print">
+  <div class="tb-work px-6 py-2.5 no-print">
     <div class="flex flex-wrap items-center gap-1.5 mb-2 text-xs">
       <button id="viewBtn-stock" onclick="setSheetView('stock')" class="px-3 py-1.5 rounded-lg font-bold">📦 재고 (남은 제품) <span id="viewCnt-stock"></span></button>
       <button id="viewBtn-shipped" onclick="setSheetView('shipped')" class="px-3 py-1.5 rounded-lg font-bold">🚚 출하 내역 <span id="viewCnt-shipped"></span></button>
@@ -649,6 +724,8 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     <div id="sheetPager" class="flex flex-wrap items-center gap-2 mt-2 text-xs"></div>
   </div>
 
+  </div><!-- /tbMain -->
+  </div><!-- /tbLayout -->
   <!-- 모달: 분배명세서 미리보기 및 인쇄 -->
   <div id="printModal" class="fixed inset-0 bg-black/75 hidden items-start justify-center z-50 overflow-y-auto py-6">
     <div class="w-full max-w-5xl">
@@ -3192,7 +3269,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         acts: [["🎓 교육훈련", "openQmsModal('edu')"], ["✅ 자율점검", "openQmsModal('audit')"], ["🩺 건강검진", "openQmsModal('health')"], ["📑 문서 제·개정", "openQmsModal('doc')"], ["🔄 변경관리", "openQmsModal('change')"], ["⚡ 일탈", "openQmsModal('dev')"], ["🛡️ 시정·예방조치", "openQmsModal('capa')"]],
         docs: ["QSP-105-F01", "QSP-105-F02", "QSP-106-F01", "QSP-106-F03", "QSP-108-F01", "QSP-103-F01", "QSP-125-F01", "QSP-127-F01", "QSP-107-F01", "QSP-102-F01"] }
     ];
-    let tbStep = (() => { try { return localStorage.getItem("UAN_TB_STEP") || "out"; } catch (e) { return "out"; } })();
+    let tbStep = (() => { try { return localStorage.getItem("UAN_TB_STEP") || "home"; } catch (e) { return "home"; } })();
     function docRegsOf(code) { return Object.entries(SOP_MAP).filter(([, a]) => a.some(s => s.code === code)).map(([k]) => k); }
     function docSpec(code) { for (const [k, a] of Object.entries(SOP_MAP)) { const i = a.findIndex(s => s.code === code); if (i >= 0) return { k, i, s: a[i] }; } return null; }
     // 이번 달 기록 수 (대장 기록 기준)
@@ -3258,6 +3335,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     function tbSetStep(k) {
       tbStep = k; try { localStorage.setItem("UAN_TB_STEP", k); } catch (e) {}
       const st = TB_STEPS.find(x => x.k === k);
+      try { window.scrollTo(0, 0); } catch (e) {}
       if (st && st.view && typeof sheetView !== "undefined" && sheetView !== st.view) setSheetView(st.view);
       tbRenderSteps();
     }
@@ -3267,6 +3345,13 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       const tabs = document.getElementById("tbStepTabs"); if (!tabs) return;
       let stats = {};
       try { TB_STEPS.forEach(st => stats[st.k] = stepStats(st)); } catch (x) { console.warn(x); return; }
+      // 왼쪽 메뉴: 현재 위치·알림 숫자
+      const home = tbStep === "home";
+      document.getElementById("view-tissue").classList.toggle("tb-home", home);
+      document.querySelectorAll("#tbSide a[data-step]").forEach(a => a.classList.toggle("on", a.dataset.step === tbStep));
+      document.querySelectorAll("#tbSide [data-n]").forEach(el => { const n = stats[el.dataset.n].alert; el.textContent = n ? String(n) : ""; });
+      try { const tb = document.getElementById("todoBadge"); document.getElementById("sideTodo").textContent = tb && tb.style.display !== "none" ? tb.textContent : ""; } catch (e) {}
+      if (home) { try { tbRenderHome(stats); } catch (x) { console.warn(x); } return; }
       tabs.innerHTML = TB_STEPS.map((st, i) => `${i ? '<span class="arrow">▶</span>' : ""}<div class="st ${st.k === tbStep ? "on" : ""}" onclick="tbSetStep('${st.k}')">
           <span>${st.icon}</span><span><b>${i + 1}. ${st.name}</b><br><small>${st.sop}</small></span>${stats[st.k].alert ? `<span class="n">${stats[st.k].alert}</span>` : ""}</div>`).join("")
         + `<div class="st box" onclick="openDocBox()"><span>📂</span><span><b>서류함</b><br><small>SOP 서식 47종</small></span></div>`;
@@ -3284,6 +3369,63 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       </div>`;
     }
 
+
+    // ---------- 🏠 홈 대시보드 (전 제품 · 샘플 정보 없음) ----------
+    function tbGoProduct(p, step) {
+      if (appData[p]) { currentProduct = p; selectedIds.clear(); lastCheckedIndex = null; sheetPage = 0; loadProductMetaUI(); renderTabs(); }
+      tbSetStep(step || "out");
+    }
+    function tbRenderHome(stats) {
+      const t = qmsTodo(), m = todayDot().slice(0, 7), rows = qAllRows();
+      const stock = rows.filter(({ r }) => !isShipped(r));
+      const inM = rows.filter(({ r }) => normDate(r.inDate || "").startsWith(m)).length;
+      const outM = rows.filter(({ r }) => isShipped(r) && normDate(r.outDate || "").startsWith(m)).length;
+      const d = new Date(), wd = "일월화수목금토"[d.getDay()];
+      const kpi = (l, v, c, on) => `<div class="kpi" ${on ? `style="cursor:pointer" onclick="${on}"` : ""}><span>${l}</span><b class="${c || ""}">${v}</b></div>`;
+      const stc = st => { const S = stats[st.k]; return `<div class="stc" onclick="tbSetStep('${st.k}')">${S.alert ? `<span class="n">${S.alert}</span>` : ""}
+          <div style="font-size:24px">${st.icon}</div><h3>${TB_STEPS.indexOf(st) + 1}. ${st.name}</h3>
+          <small>${S.kv.slice(0, 2).map(([a, b]) => `${escHtml(a)} <b>${escHtml(b)}</b>`).join("<br>")}</small>
+          <div class="acts">${st.acts.slice(0, 2).map(([l, on]) => `<button onclick="event.stopPropagation();${on.replace(/"/g, "&quot;")}">${l.replace(/^\S+\s/, "")}</button>`).join("")}</div></div>`; };
+      const reqOpen = qmsEntries("req").filter(e => !qmsDone(qmsReg("req"), e)).length;
+      const todo = [
+        ["⛔ 유효기간 지난 재고", t.expired.length, "tbSetStep('keep')"],
+        ["📄 이식결과기록서 기한 지남", t.overdue.length, "openTodo()"],
+        ["📝 분배요청 처리 대기", reqOpen, "tbSetStep('out')"],
+        ["⏰ 유효기간 1개월 미만", t.exp1.length, "tbSetStep('keep')"],
+        ["🌡️ 최근 7일 온·습도 경고", t.envBad.length, "openQmsModal('env')"],
+        ...t.regDue.slice(0, 6).map(x => [`🗂️ ${x.reg.name} ${x.e.no || ""} ${x.d.what}`, x.n < 0 ? `${-x.n}일 지남` : `D-${x.n}`, `openQmsModal('${x.reg.k}')`])
+      ];
+      const todoShown = todo.filter(x => x[1] && x[1] !== 0);
+      const docs = [["QSP-115-F03", "일"], ["QSP-117-F01", "회"], ["QSP-111-F03", "건"], ["QSP-111-F02", "줄"], ["QSP-121-F04", "건"], ["QSP-122-F01", "건"]];
+      const envDays = new Set(qmsEntries("env").filter(e => normDate(e.date || "").startsWith(m)).map(e => normDate(e.date))).size;
+      const prodRows = Object.keys(appData).map(p => {
+        const list = appData[p] || [], st = list.filter(r => !isShipped(r));
+        const exps = st.map(r => normDate(r.exp || "")).filter(Boolean).sort();
+        return { p, stock: st.length, inM: list.filter(r => normDate(r.inDate || "").startsWith(m)).length, outM: list.filter(r => isShipped(r) && normDate(r.outDate || "").startsWith(m)).length, exp: exps[0] || "" };
+      });
+      document.getElementById("tbHome").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px;gap:10px;flex-wrap:wrap">
+          <div><div style="font-size:21px;font-weight:800">안녕하세요${currentUserName() ? ", " + escHtml(currentUserName()) + "님" : ""}</div><div style="color:#64748b">${todayDot()} (${wd}) · 전 제품 기준</div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="qbtn" onclick="tbSetStep('in');openInboundModal()">📥 입고 등록</button><button class="qbtn" onclick="tbSetStep('out')" style="background:#2563eb;color:#fff;border-color:#2563eb">🚚 출하하기</button><button class="qbtn" onclick="openDocBox()">📂 서류함</button></div>
+        </div>
+        <div class="row" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+          ${kpi("전체 재고", stock.length, "", "tbSetStep('keep')")}${kpi(`${m} 입고`, inM, "", "tbSetStep('in')")}${kpi(`${m} 출하`, outM, "", "tbSetStep('out')")}
+          ${kpi("결과기록서 기한 지남", t.overdue.length, t.overdue.length ? "warn" : "", "openTodo()")}${kpi("유효기간 1개월 미만", t.exp1.length + t.expired.length, t.exp1.length + t.expired.length ? "mid" : "", "tbSetStep('keep')")}
+        </div>
+        <div class="row" style="grid-template-columns:repeat(5,minmax(0,1fr))">${TB_STEPS.map(stc).join("")}</div>
+        <div class="row" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+          <div class="card"><h2>📦 제품별 현황 <span style="font-weight:400;color:#64748b;font-size:12px">줄을 누르면 그 제품 출하 화면으로</span></h2>
+            <table style="width:100%"><thead><tr><th>제품</th><th style="text-align:right">재고</th><th style="text-align:right">${m} 입고</th><th style="text-align:right">${m} 출하</th><th>가장 빠른 유효기간</th></tr></thead><tbody>
+            ${prodRows.map(x => { const n = qDays(x.exp); return `<tr class="go" onclick="tbGoProduct('${escHtml(x.p).replace(/'/g, "\\'")}','out')"><td style="font-weight:700">${escHtml(x.p)}</td><td style="text-align:right;font-weight:700">${x.stock}</td><td style="text-align:right">${x.inM}</td><td style="text-align:right">${x.outM}</td>
+              <td style="${n != null && n < 31 ? "color:#be123c;font-weight:700" : n != null && n <= 183 ? "color:#a16207" : ""}">${escHtml(x.exp || "-")}</td></tr>`; }).join("")}</tbody></table></div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="card"><h2>📋 오늘 할 일</h2>${todoShown.length ? todoShown.map(([l, n, on]) => `<div class="li" onclick="${on}"><span>${escHtml(l)}</span><b class="warn">${escHtml(typeof n === "number" ? n + "건" : n)}</b></div>`).join("") : `<div style="color:#047857">✅ 처리할 일이 없습니다.</div>`}</div>
+            <div class="card"><h2>📂 ${m} 서류 <button onclick="openDocBox()" style="float:right;font-size:12px;color:#4338ca;font-weight:600">서류함 →</button></h2>
+              ${docs.map(([c, u]) => { const n = c === "QSP-115-F03" ? envDays : docCount(c, m); const req = DOC_MONTHLY_REQUIRED[c];
+                return `<div class="li" onclick="docOpen('${c}')"><span>${n ? "✅" : req ? "⬜" : "▫️"} ${escHtml(SOP_TITLES[c])}</span><b class="${n ? "ok" : req ? "warn" : ""}">${n ? n + u : req ? "미작성" : "-"}</b></div>`; }).join("")}</div>
+          </div>
+        </div>`;
+    }
     // ---------- 📂 서류함 ----------
     let docBoxStep = "";
     function openDocBox(step) {
