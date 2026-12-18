@@ -1446,6 +1446,7 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         <button id="lg_docx" type="button" class="lg-btn green" onclick="exportCurrentLedgerDocx()">📄 Word 저장</button>
         <button id="lg_print" type="button" class="lg-btn primary" onclick="openLedgerPrint()">🖨️ 양식 미리보기 · 인쇄</button>
       </div>
+      <div id="lg_missing" style="display:none;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;font-size:12px"></div>
       <div class="lg-info"><b id="lg_title"></b> · <span id="lg_count"></span> · <b class="lg-req">*</b> 필수 항목(빨간 칸 = 비어 있음) · 칸을 고치면 바로 저장됩니다</div>
       <div class="lg-tablewrap"><table class="lg-table"><thead id="lg_head"></thead><tbody id="lg_body"></tbody></table></div>
     </div>
@@ -4588,8 +4589,31 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     }
 
     // ---------- 기존 시트 → 대장 가져오기 (대장에 아직 없는 행만) ----------
-    function importSheetToLedger() {
-      const month = ledgerUi.month, tab = ledgerUi.tab;
+    // 대장에 아직 없는 예전 시트 행 (입고 / 출하)
+    function ledgerMissing() {
+      const inM = new Set(), outM = new Set(); let nIn = 0, nOut = 0;
+      Object.values(appData).forEach(rows => (rows || []).forEach(r => {
+        const mi = monthOf(r.inDate); if (mi && !r.inLedgerId) { nIn++; inM.add(mi); }
+        const mo = monthOf(r.outDate); if (mo && r.client && !r.outLedgerId) { nOut++; outM.add(mo); }
+      }));
+      return { nIn, nOut, inM: [...inM].sort(), outM: [...outM].sort() };
+    }
+    function importAllSheetToLedger() {
+      const x = ledgerMissing();
+      if (!x.nIn && !x.nOut) return alert("대장으로 옮길 예전 행이 없습니다. 모든 입고·출하가 이미 대장에 있습니다.");
+      if (!confirm(`예전 시트에만 있고 대장에 없는 행을 한 번에 옮깁니다.\n\n· 입고 ${x.nIn}건 (${x.inM[0] || "-"} ~ ${x.inM[x.inM.length - 1] || "-"}) → 입고대장\n· 출하 ${x.nOut}건 (${x.outM[0] || "-"} ~ ${x.outM[x.outM.length - 1] || "-"}) → 제품별 출고대장\n\n연속된 번호는 한 줄로 묶이고, 이미 대장에 있는 행은 건너뜁니다.\n품목명·규격은 각 제품 탭 기본값을 씁니다. 진료과·등록자·요청자 등 시트에 없는 칸은 비어 있으니 대장에서 채워 주세요.\n\n계속할까요?`)) return;
+      const keep = { month: ledgerUi.month, tab: ledgerUi.tab };
+      let a = 0, b = 0;
+      x.inM.forEach(m => { a += importSheetToLedger(m, "inbound", true); });
+      x.outM.forEach(m => { b += importSheetToLedger(m, "outbound", true); });
+      Object.assign(ledgerUi, keep);
+      if (a + b) saveData();
+      qmsAudit("대장 일괄 가져오기", "", `입고대장 ${a}줄 · 출고대장 ${b}줄`);
+      alert(`입고대장 ${a}줄, 출고대장 ${b}줄을 추가했습니다.`);
+      renderLedgerView();
+    }
+    function importSheetToLedger(monthArg, tabArg, silent) {
+      const month = monthArg || ledgerUi.month, tab = tabArg || ledgerUi.tab;
       let made = 0;
       Object.keys(appData).forEach(prod => {
         const m = productMeta[prod] || {};
@@ -4618,9 +4642,11 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
           });
         }
       });
+      if (silent) return made;
       if (made) saveData();
       alert(made ? `${month} 대장에 ${made}줄을 추가했습니다. (이미 대장에 있던 행은 건너뜀)` : `${month}에 대장으로 옮길 새 행이 없습니다.`);
       renderLedgerView();
+      return made;
     }
 
     // ---------- 대장 화면 ----------
@@ -4681,6 +4707,12 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     function renderLedgerView() {
       const tab = ledgerUi.tab, kind = kindOfTab(tab), month = ledgerUi.month || todayDot().slice(0, 7);
       ledgerUi.month = month;
+      try {
+        const x = ledgerMissing(), bx = document.getElementById("lg_missing");
+        bx.style.display = x.nIn || x.nOut ? "" : "none";
+        if (x.nIn || x.nOut) bx.innerHTML = `⚠️ 시트에는 있지만 대장에 아직 없는 예전 행: <b>입고 ${x.nIn}건</b>${x.inM.length ? ` (${x.inM[0]}~${x.inM[x.inM.length - 1]})` : ""}, <b>출하 ${x.nOut}건</b>${x.outM.length ? ` (${x.outM[0]}~${x.outM[x.outM.length - 1]})` : ""}
+          <button type="button" onclick="importAllSheetToLedger()" style="margin-left:8px;padding:3px 10px;border-radius:6px;background:#ea580c;color:#fff;font-weight:700">⤓ 전체 기간 한 번에 가져오기</button>`;
+      } catch (e) { console.warn(e); }
       document.querySelectorAll("#ledgerModal [data-lgtab]").forEach(b => b.classList.toggle("on", b.dataset.lgtab === tab));
       document.getElementById("lg_month").innerHTML = ledgerMonths(kind)
         .map(m => `<option value="${m}" ${m === month ? "selected" : ""}>${m.slice(0, 4)}년 ${m.slice(5, 7)}월</option>`).join("");
