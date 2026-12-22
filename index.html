@@ -607,8 +607,9 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     <div class="flex flex-wrap items-center gap-2">
       <div class="flex items-center bg-white border border-slate-300 rounded px-2 py-1">
         <span class="text-slate-400 mr-1">🔍</span>
-        <input type="text" id="searchInput" oninput="renderTable()" placeholder="거래처, 조직/일련번호, 이식자..." class="outline-none w-44">
+        <input type="text" id="searchInput" oninput="renderTable()" onkeydown="if(event.key==='Enter'&&this.value.trim()){document.getElementById('fs_input').value=this.value.trim();openFindShipModal();}" placeholder="거래처, 조직/일련번호, 이식자..." class="outline-none w-44">
       </div>
+      <button onclick="const v=document.getElementById('searchInput').value.trim();if(v)document.getElementById('fs_input').value=v;openFindShipModal()" title="조직번호를 넣으면 모든 제품에서 찾고, 정확히 같지 않아도 비슷한 번호를 함께 보여줍니다" class="px-3 py-1 rounded font-bold" style="background:#ecfdf5;border:1px solid #34d399;color:#065f46">🔎 조직번호 확인 (비슷한 번호 포함)</button>
       <select id="statusFilter" onchange="renderTable()" class="bg-white border border-slate-300 rounded px-2 py-1 outline-none" title="출하 내역에서 회수 상태로 거르기">
         <option value="ALL">회수 상태 전체</option>
         <option value="PENDING">회수 전 (이식자·명세서 미회수)</option>
@@ -2065,7 +2066,8 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
           if (status === "RETURNED" && !isReturned(row)) return false;
         }
         if (!q) return true;
-        return Object.entries(row).some(([k, v]) => !SEARCH_SKIP.has(k) && (IS_ADMIN || k !== "sample") && String(v).toLowerCase().includes(q));
+        const qc = fsCompact(q);
+        return Object.entries(row).some(([k, v]) => !SEARCH_SKIP.has(k) && (IS_ADMIN || k !== "sample") && (String(v).toLowerCase().includes(q) || (qc.length >= 3 && fsCompact(v).includes(qc))));
       });
     }
     const SEARCH_SKIP = new Set(["id", "o", "inBatch", "inLedgerId", "outLedgerId"]);
@@ -3259,11 +3261,11 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         docs: ["QSP-115-F03", "QSP-117-F01", "QSP-115-F01", "QSP-115-F02", "QSP-116-F01", "QSP-114-F01"] },
       { k: "out", icon: "🚚", name: "출하", sop: "QSP-120", view: "stock", regs: ["req"],
         desc: "분배 요청을 받고, 재고에서 출하할 번호를 선택해 출하하면 출고대장이 자동으로 쌓이고 분배명세서를 바로 출력합니다.",
-        acts: [["📝 분배요청 접수", "openQmsModal('req')"], ["🚚 출하 (선택한 재고)", "openOutboundModal()", "#2563eb"], ["🖨️ 분배명세서", "openPrintPreview()", "#4f46e5"], ["📚 출고대장", "openLedgerModal('outbound')"], ["🏛️ 통합시스템 엑셀", "openKtssModal()"]],
+        acts: [["📝 분배요청 접수", "openQmsModal('req')"], ["🚚 출하 (선택한 재고)", "openOutboundModal()", "#2563eb"], ["🖨️ 분배명세서", "openPrintPreview()", "#4f46e5"], ["📚 출고대장", "openLedgerModal('outbound')"], ["🔎 조직번호 확인", "openFindShipModal()"], ["🏛️ 통합시스템 엑셀", "openKtssModal()"]],
         docs: ["QSP-120-F02", "QSP-120-F01", "QSP-111-F02"] },
       { k: "after", icon: "📋", name: "사후 관리", sop: "QSP-121~124", view: "shipped", regs: ["ret", "recall", "nc", "complaint", "ae"],
         desc: "이식결과기록서 회수(출하 후 1개월), 반품(단순 변심만 재고 복귀), 회수, 부적합, 불만, 부작용을 처리합니다.",
-        acts: [["📋 회수/이식자 기입", "openReturnModal()", "#0d9488"], ["↩️ 반품 (출하 내역에서 선택 후)", "returnShipment()"], ["🚨 회수", "openQmsModal('recall')"], ["⛔ 부적합", "openQmsModal('nc')"], ["💬 불만", "openQmsModal('complaint')"], ["⚠️ 부작용", "openQmsModal('ae')"], ["🧭 Lot 추적", "qmsTraceLot('')"]],
+        acts: [["📋 회수/이식자 기입", "openReturnModal()", "#0d9488"], ["🔎 조직번호 확인", "openFindShipModal()"], ["↩️ 반품 (출하 내역에서 선택 후)", "returnShipment()"], ["🚨 회수", "openQmsModal('recall')"], ["⛔ 부적합", "openQmsModal('nc')"], ["💬 불만", "openQmsModal('complaint')"], ["⚠️ 부작용", "openQmsModal('ae')"], ["🧭 Lot 추적", "qmsTraceLot('')"]],
         docs: ["QSP-121-F01", "QSP-121-F04", "QSP-121-F02", "QSP-121-F03", "QSP-122-F01", "QSP-122-F05", "QSP-123-F01", "QSP-123-F02"] },
       { k: "routine", icon: "🗓️", name: "정기 업무", sop: "QSP-102~108·125·127", view: null, regs: ["edu", "audit", "health", "doc", "change", "dev", "capa"],
         desc: "교육훈련, 자율점검, 건강검진, 문서 제·개정, 변경관리, 일탈, 시정·예방조치. 기한이 다가오면 여기와 '오늘 할 일'에 표시됩니다.",
@@ -3962,6 +3964,39 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
     // 🔎 조직번호로 출하처 찾기 — 모든 제품 탭에서 조직번호/일련번호 검색
     // =========================================================================
     const fsNorm = (s) => String(s ?? "").toUpperCase().replace(/\s+/g, "");
+    // 비교용: 대소문자·띄어쓰기·하이픈·점·밑줄 무시, 영문 O ↔ 숫자 0 같게
+    const fsCompact = (s) => String(s ?? "").toUpperCase().replace(/[\s\-_.·~]/g, "").replace(/O/g, "0");
+    function fsDist(a, b, max) { // 편집 거리 (max 넘으면 중단)
+      if (Math.abs(a.length - b.length) > max) return max + 1;
+      let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+      for (let i = 1; i <= a.length; i++) {
+        const cur = [i]; let best = i;
+        for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < best) best = cur[j]; }
+        if (best > max) return max + 1;
+        prev = cur;
+      }
+      return prev[b.length];
+    }
+    // 정확히 일치하지 않을 때 비슷한 번호: ① 기호만 다른 같은 번호 ② 1~2글자 다름(오타) ③ 뒷번호(4자리)가 같고 앞부분이 비슷함
+    function fsSimilar(term, limit = 15) {
+      const t = fsCompact(term); if (t.length < 3) return [];
+      const tNum = (t.match(/(\d+)$/) || [])[1] || "";
+      const out = [];
+      Object.keys(appData).forEach(tab => (appData[tab] || []).forEach(r => {
+        let best = null;
+        [r.prodNo, r.serial].forEach(v => {
+          const c = fsCompact(v); if (!c) return;
+          let score = null, why = "";
+          if (c === t) { score = 0; why = "기호·띄어쓰기만 다름"; }
+          else { const d = fsDist(t, c, 2); if (d <= 2) { score = d; why = `${d}글자 다름`; } }
+          if (score == null && (c.includes(t) || (t.length >= 6 && t.includes(c)))) { score = 2.5; why = "일부 일치"; }
+          if (score == null && tNum.length >= 3) { const cNum = (c.match(/(\d+)$/) || [])[1] || ""; if (cNum && Number(cNum) === Number(tNum) && fsDist(t.slice(0, -tNum.length), c.slice(0, -cNum.length), 2) <= 2) { score = 3; why = "뒷번호 같음"; } }
+          if (score != null && (!best || score < best.score)) best = { score, why };
+        });
+        if (best) out.push({ term, tab, r, ...best });
+      }));
+      return out.sort((a, b) => a.score - b.score || String(a.r.prodNo || a.r.serial).localeCompare(String(b.r.prodNo || b.r.serial), undefined, { numeric: true })).slice(0, limit);
+    }
     function openFindShipModal() {
       openModal("findShipModal");
       const inp = document.getElementById("fs_input");
@@ -3977,8 +4012,8 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
       terms.forEach(t => {
         let found = 0;
         Object.keys(appData).forEach(tab => (appData[tab] || []).forEach(r => {
-          const p = fsNorm(r.prodNo), s = fsNorm(r.serial);
-          const ok = partial ? ((p && p.includes(t)) || (s && s.includes(t))) : (p === t || s === t);
+          const p = fsCompact(r.prodNo), s = fsCompact(r.serial), tc = fsCompact(t);
+          const ok = partial ? ((p && p.includes(tc)) || (s && s.includes(tc))) : (p === tc || s === tc);
           if (ok) { hits.push({ term: t, tab, r }); found++; }
         }));
         if (!found) missing.push(t);
@@ -4004,7 +4039,23 @@ body.tb-user .admin-only { display: none !important; } /* 일반 이용자에게
         });
         html += `</tbody></table></div>`;
       }
-      window.__fsHits = hits;
+      // 정확히 일치하지 않은 번호 → 비슷한 번호 후보
+      const all = hits.slice();
+      missing.forEach(t => {
+        const sim = fsSimilar(t);
+        html += `<div class="mt-3 mb-1 font-bold" style="color:#92400e">🔍 '${escHtml(t)}'와 비슷한 번호 ${sim.length ? sim.length + "건" : "없음"} <span class="font-normal text-slate-500">(기호 무시, 1~2글자 다름, 뒷번호 같음)</span></div>`;
+        if (!sim.length) return;
+        html += `<div class="overflow-x-auto rounded" style="border:1px solid #fcd34d"><table class="w-full border-collapse"><thead style="background:#fffbeb" class="text-slate-600"><tr>
+          <th class="p-1.5 text-left">비슷한 이유</th><th class="p-1.5 text-left">상태</th><th class="p-1.5 text-left">제품 탭</th><th class="p-1.5 text-left">조직번호</th><th class="p-1.5 text-left">출하일</th><th class="p-1.5 text-left">거래처(병원)</th><th class="p-1.5 text-left">유효기간</th><th></th></tr></thead><tbody>`;
+        sim.forEach(h => {
+          const i = all.push(h) - 1, sh = isShipped(h.r);
+          html += `<tr>${td(h.why, "font-semibold")}<td class="p-1.5 border-b border-slate-100">${sh ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">출하됨</span>' : '<span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 font-bold">재고</span>'}</td>
+            ${td(h.tab)}${td(h.r.prodNo || h.r.serial, "font-mono font-bold")}${td(normDate(h.r.outDate) || h.r.outDate)}${td(h.r.client, "font-bold text-blue-900")}${td(h.r.exp)}
+            <td class="p-1.5 border-b border-slate-100 text-right"><button onclick="gotoFoundRow(${i})" class="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 font-semibold whitespace-nowrap">표에서 보기 →</button></td></tr>`;
+        });
+        html += `</tbody></table></div>`;
+      });
+      window.__fsHits = all;
       box.innerHTML = html;
     }
     // 결과 행 → 해당 제품 탭으로 이동, 출하 내역(또는 재고)에서 그 번호만 보이게
